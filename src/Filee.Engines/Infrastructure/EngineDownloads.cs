@@ -58,7 +58,7 @@ public static class EngineDownloads
     /// </summary>
     public static IReadOnlyList<EnginePackage> PackagesFor(Architecture architecture) =>
     [
-        new("libreoffice", OperatingSystem.IsWindows() ? ["libreoffice", "h2orestart", "jre"] : ["libreoffice"], 1_265_000_000, ["libreoffice"]),
+        new("libreoffice", OperatingSystem.IsWindows() && architecture == Architecture.X86 ? ["libreoffice"] : OperatingSystem.IsWindows() ? ["libreoffice", "h2orestart", "jre"] : ["libreoffice"], 1_265_000_000, ["libreoffice"]),
         new("pandoc", ["pandoc"], 236_000_000, ["pandoc"]),
         // Ghostscript from conda-forge plus the Microsoft C++ runtime it was built against (copied next to it).
         new("ghostscript", OperatingSystem.IsWindows() ? ["ghostscript", "vcruntime"] : ["ghostscript"], 31_000_000, ["ghostscript"]),
