@@ -60,6 +60,16 @@ public sealed class EngineInstallerTests : IDisposable
         Assert.Equal("a2b66c93fe7019ce695a885eacbff8851983c9014d771cb4d3d0bef0732378e8", exifTool.Sha256);
     }
 
+    [Fact]
+    public void Windows_x86_has_a_pinned_32_bit_FFmpeg_package()
+    {
+        var ffmpeg = EngineDownloads.ComponentsForRuntime("win-x86")["ffmpeg"];
+        Assert.Contains("win32-gpl.zip", ffmpeg.Url, StringComparison.Ordinal);
+        Assert.Equal("915f04d9240f494b32b6b00f65d641acef4f62ef5861a5d1e4b560fa4e770f0f", ffmpeg.Sha256);
+        Assert.Contains(EngineDownloads.PackagesFor(System.Runtime.InteropServices.Architecture.X86),
+            package => package.Id == "ffmpeg" && package.Components.Contains("ffmpeg") && package.ConverterIds.Contains("ffmpeg"));
+    }
+
     /// <summary>Serves byte arrays by URL; a string value is a redirect target.</summary>
     private sealed class FakeServer(Dictionary<string, object> content) : HttpMessageHandler
     {
