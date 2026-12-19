@@ -49,6 +49,22 @@ jobs:
           & $exe -ver
           if ($LASTEXITCODE -ne 0) { throw "ExifTool failed to start (exit code $LASTEXITCODE)." }
 
+      - name: Verify the 32-bit FFmpeg engine
+        shell: pwsh
+        run: |
+          $engines = Join-Path $env:RUNNER_TEMP 'filee-x86-engines'
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only ffmpeg -Destination $engines
+          foreach ($name in 'ffmpeg.exe', 'ffprobe.exe') {
+            $exe = Join-Path $engines "ffmpeg/bin/$name"
+            if (-not (Test-Path $exe)) { throw "$name was not extracted." }
+            $bytes = [System.IO.File]::ReadAllBytes($exe)
+            if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$name is not a PE executable." }
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw "$name is not x86." }
+            & $exe -version
+            if ($LASTEXITCODE -ne 0) { throw "$name failed to start (exit code $LASTEXITCODE)." }
+          }
+
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
