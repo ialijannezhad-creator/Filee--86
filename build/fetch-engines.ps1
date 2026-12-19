@@ -77,7 +77,9 @@ $ProgressPreference = 'SilentlyContinue' # Invoke-WebRequest is ~10x faster with
 # Versions, URLs and hashes come from the same list the app uses for on-demand downloads.
 $manifest = Get-Content (Join-Path $PSScriptRoot '..\src\Filee.Engines\Infrastructure\engines.json') -Raw | ConvertFrom-Json
 $engines = [ordered]@{}
-foreach ($component in $manifest.components.PSObject.Properties) {
+# Windows x86 has its own verified 32-bit 7-Zip MSI; never fall back to the x64 default manifest.
+$componentManifest = if ($Runtime -eq 'win-x86') { $manifest.platforms.'win-x86'.components } else { $manifest.components }
+foreach ($component in $componentManifest.PSObject.Properties) {
     $engines[$component.Name] = @{ Url = $component.Value.url; Sha256 = $component.Value.sha256 }
 }
 
