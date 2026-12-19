@@ -86,7 +86,7 @@ public sealed class EngineEnvironment(string dataDirectory)
     {
         ["libreoffice"] = [windows ? "soffice.exe" : "soffice"],
         ["pandoc"] = [windows ? "pandoc.exe" : "pandoc"],
-        ["ghostscript"] = [windows ? "gswin64c.exe" : "gs"],
+        ["ghostscript"] = [GhostscriptProgramName(windows, RuntimeInformation.ProcessArchitecture)],
         ["ffmpeg"] = windows ? ["ffmpeg.exe", "ffprobe.exe"] : ["ffmpeg", "ffprobe"],
         ["calibre"] = [windows ? "ebook-convert.exe" : "ebook-convert"],
         ["weasyprint"] = [windows ? "weasyprint.exe" : "weasyprint"],
@@ -97,6 +97,9 @@ public sealed class EngineEnvironment(string dataDirectory)
         ["exiftool"] = [windows ? "exiftool.exe" : "exiftool"],
         ["upscayl-bin"] = [windows ? "upscayl-bin.exe" : "upscayl-bin"],
     };
+
+    internal static string GhostscriptProgramName(bool windows, Architecture architecture) => !windows ? "gs"
+        : architecture == Architecture.X86 ? "gswin32c.exe" : "gswin64c.exe";
 
     public static string ProgramName(string name) => OperatingSystem.IsWindows() ? name
         : name == "gswin64c.exe" ? "gs" : name.EndsWith(".exe", StringComparison.Ordinal) ? name[..^4] : name;
