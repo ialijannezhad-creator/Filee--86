@@ -67,7 +67,7 @@ param(
     # Accepts an array (-Only rhwp,jre from PowerShell) or one comma-separated string (pwsh -File ... -Only rhwp,jre).
     [string[]]$Only,
     [string[]]$RuntimeTo,
-    [ValidateSet('win-x64', 'win-arm64')][string]$Runtime = 'win-x64',
+    [ValidateSet('win-x64', 'win-arm64', 'win-x86')][string]$Runtime = 'win-x64',
     [switch]$MissingPins
 )
 
