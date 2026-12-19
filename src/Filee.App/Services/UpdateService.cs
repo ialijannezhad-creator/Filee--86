@@ -184,17 +184,23 @@ public sealed partial class UpdateService : ObservableObject
         };
 
     /// <summary>
-    /// The Windows release files for a process of <paramref name="architecture"/>: "win-arm64" for the native ARM64
-    /// build, "win" (the x64 files) otherwise. It is the process, not the PC: the x64 build on Windows on ARM keeps
-    /// updating to the x64 build it is.
+    /// The Windows release files for a process of <paramref name="architecture"/>. It is the process, not the PC:
+    /// the x64 build on Windows on ARM keeps updating to the x64 build it is.
     /// </summary>
-    internal static string GetWindowsTarget(Architecture architecture) => architecture == Architecture.Arm64 ? "win-arm64" : "win";
+    internal static string GetWindowsTarget(Architecture architecture) =>
+        architecture switch
+        {
+            Architecture.X86 => "win-x86",
+            Architecture.X64 => "win",
+            Architecture.Arm64 => "win-arm64",
+            var arch => throw new PlatformNotSupportedException($"Unsupported Windows architecture: {arch}"),
+        };
 
     private static bool IsWindowsTarget(string target) =>
-        target is "win" or "win-arm64" or "win-portable" or "win-arm64-portable";
+        target is "win" or "win-x86" or "win-arm64" or "win-portable" or "win-x86-portable" or "win-arm64-portable";
 
     private static bool IsWindowsPortable(string target) =>
-        target is "win-portable" or "win-arm64-portable";
+        target is "win-portable" or "win-x86-portable" or "win-arm64-portable";
 
     /// <summary>Returns the RID for the current macOS process architecture ("osx-x64" or "osx-arm64").</summary>
     internal static string GetMacRid() => GetMacRid(RuntimeInformation.ProcessArchitecture);
@@ -208,7 +214,7 @@ public sealed partial class UpdateService : ObservableObject
             var arch => throw new PlatformNotSupportedException($"Unsupported macOS architecture: {arch}"),
         };
 
-    /// <summary>Target platform for release assets ("win", "win-arm64", "win-portable", "win-arm64-portable", "linux-x64", "linux-arm64", "osx-x64", "osx-arm64"). Tests can override this.</summary>
+    /// <summary>Target platform for release assets ("win", "win-x86", "win-arm64", and their portable variants, plus Linux and macOS). Tests can override this.</summary>
     internal string TargetPlatform { get; set; } = DefaultTargetPlatform();
 
     private static string DefaultTargetPlatform()
@@ -1064,13 +1070,19 @@ public sealed partial class UpdateService : ObservableObject
         }
         else if (isWinPortable)
         {
-            expectedInstallerSuffix = target == "win-arm64-portable" ? "-win-arm64-Portable.zip" : "-win-Portable.zip";
-            expectedChecksumsSuffix = "-SHA256SUMS.txt";
+            expectedInstallerSuffix = target switch
+            {
+                "win-arm64-portable" => "-win-arm64-Portable.zip",
+                "win-x86-portable" => "-win-x86-Portable.zip",
+                _ => "-win-Portable.zip",
+            };
+            expectedChecksumsSuffix = target.StartsWith("win-x86", StringComparison.OrdinalIgnoreCase)
+                ? "-win-x86-SHA256SUMS.txt" : "-SHA256SUMS.txt";
         }
         else
         {
             expectedInstallerSuffix = $"-{target}-Setup.exe";
-            expectedChecksumsSuffix = "-SHA256SUMS.txt";
+            expectedChecksumsSuffix = target == "win-x86" ? "-win-x86-SHA256SUMS.txt" : "-SHA256SUMS.txt";
         }
 
         foreach (var asset in assets.EnumerateArray())
