@@ -6,6 +6,7 @@ on:
     branches: [port/windows-x86]
     paths:
       - '.github/workflows/windows-x86.yml'
+      - 'build/**'
       - 'src/**'
       - 'tests/**'
       - 'Directory.*'
@@ -26,31 +27,44 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Restore
-        run: dotnet restore Filee.slnx
+      # Restore for the actual target RID so NuGet resolves Windows x86 native assets.
+      - name: Restore win-x86
+        run: dotnet restore Filee.slnx -r win-x86
 
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
       - name: Publish application for 32-bit Windows
-        run: dotnet publish src/Filee.App/Filee.App.csproj -c Release -r win-x86 --self-contained -p:PublishReadyToRun=true -p:FileeRelease=true -o publish/win-x86
+        run: dotnet publish src/Filee.App/Filee.App.csproj -c Release -r win-x86 --self-contained --no-restore -p:FileeRelease=true -o publish/win-x86/app
+
+      - name: Publish command-line tool for 32-bit Windows
+        run: dotnet publish src/Filee.Cli/Filee.Cli.csproj -c Release -r win-x86 --self-contained --no-restore -p:FileeRelease=true -o publish/win-x86/cli
+
+      - name: Publish installer engine for 32-bit Windows
+        run: dotnet publish src/Filee.Setup/Filee.Setup.csproj -c Release -r win-x86 --self-contained --no-restore -p:FileeSetupPublish=true -o publish/win-x86/setup
 
       - name: Check x86 executable architecture
         shell: pwsh
         run: |
-          $exe = Get-Item publish/win-x86/Filee.exe
-          if (-not $exe.Exists) { throw 'Filee.exe was not published.' }
-          $bytes = [System.IO.File]::ReadAllBytes($exe.FullName)
-          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'Filee.exe is not a PE executable.' }
-          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
-          if ([BitConverter]::ToUInt32($bytes, $pe) -ne 0x00004550) { throw 'Invalid PE signature.' }
-          $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
-          if ($machine -ne 0x014C) { throw ('Expected x86 PE machine 0x014C, got 0x{0:X4}.' -f $machine) }
-          Write-Host 'Filee.exe is a 32-bit x86 Windows executable.'
+          $files = @(
+            'publish/win-x86/app/Filee.exe',
+            'publish/win-x86/cli/filee-cli.exe',
+            'publish/win-x86/setup/Filee.Setup.exe'
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "$file was not published." }
+            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $file))
+            if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$file is not a PE executable." }
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            if ($pe -lt 0 -or $pe + 6 -gt $bytes.Length -or [BitConverter]::ToUInt32($bytes, $pe) -ne 0x00004550) { throw "$file has an invalid PE header." }
+            $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+            if ($machine -ne 0x014C) { throw ("Expected x86 PE machine 0x014C for {0}, got 0x{1:X4}." -f $file, $machine) }
+            Write-Host "$file is a 32-bit x86 executable."
+          }
 
       - uses: actions/upload-artifact@v7
         with:
-          name: filee-win-x86-app-validation
+          name: filee-win-x86-validation
           path: publish/win-x86/
           if-no-files-found: error
           retention-days: 14
