@@ -77,12 +77,15 @@ public sealed class GhostscriptConverter : IConverter, IImageTransformer, IPdfAr
     }
 
     /// <summary>Filee's own Ghostscript (engines/ghostscript, downloaded on demand), never one installed on the system.</summary>
-    internal static string? Locate() =>
-        EngineEnvironment.OwnProgram("ghostscript", "gswin64c.exe") ?? LocateBundled()
-        ?? EngineEnvironment.SystemProgram("ghostscript", "gswin64c.exe");
+    internal static string? Locate()
+    {
+        var executable = EngineEnvironment.GhostscriptProgramName(OperatingSystem.IsWindows(), System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture);
+        return EngineEnvironment.OwnProgram("ghostscript", executable) ?? LocateBundled(executable)
+            ?? EngineEnvironment.SystemProgram("ghostscript", executable);
+    }
 
-    private static string? LocateBundled() =>
-        EngineEnvironment.BundledProgram("ghostscript", "gswin64c.exe");
+    private static string? LocateBundled(string executable) =>
+        EngineEnvironment.BundledProgram("ghostscript", executable);
 
     /// <summary>
     /// Converts PostScript (PS, EPS, PostScript-based Illustrator files) to PDF. EPS pages are cropped to the
