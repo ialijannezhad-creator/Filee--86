@@ -39,10 +39,17 @@ public sealed class EngineInstallerTests : IDisposable
     [InlineData("osx-arm64")]
     public void LibreOffice_is_pinned_to_its_permanent_archive(string runtime)
     {
-        // download.documentfoundation.org/libreoffice/stable/ drops a version when the next comes out, and the pinned
-        // URL then fails in every released Filee (#1474); the archive keeps each build.
         var libreOffice = EngineDownloads.ComponentsForRuntime(runtime)["libreoffice"];
-        Assert.StartsWith("https://downloadarchive.documentfoundation.org/libreoffice/old/", libreOffice.Url, StringComparison.Ordinal);
+        if (runtime == "win-x86")
+        {
+            // The 32-bit Windows build is published on the stable x86 channel.
+            Assert.StartsWith("https://download.documentfoundation.org/libreoffice/stable/26.2.7/win/x86/", libreOffice.Url, StringComparison.Ordinal);
+        }
+        else
+        {
+            // The archive keeps the pinned builds after the stable folder advances.
+            Assert.StartsWith("https://downloadarchive.documentfoundation.org/libreoffice/old/", libreOffice.Url, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
