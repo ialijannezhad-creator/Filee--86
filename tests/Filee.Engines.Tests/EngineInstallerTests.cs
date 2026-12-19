@@ -45,6 +45,14 @@ public sealed class EngineInstallerTests : IDisposable
         Assert.StartsWith("https://downloadarchive.documentfoundation.org/libreoffice/old/", libreOffice.Url, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Windows_x86_has_a_pinned_32_bit_ExifTool()
+    {
+        var exifTool = EngineDownloads.ComponentsForRuntime("win-x86")["exiftool"];
+        Assert.Contains("exiftool-13.68_32.zip", exifTool.Url, StringComparison.Ordinal);
+        Assert.Equal("a2b66c93fe7019ce695a885eacbff8851983c9014d771cb4d3d0bef0732378e8", exifTool.Sha256);
+    }
+
     /// <summary>Serves byte arrays by URL; a string value is a redirect target.</summary>
     private sealed class FakeServer(Dictionary<string, object> content) : HttpMessageHandler
     {
