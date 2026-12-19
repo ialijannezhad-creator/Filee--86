@@ -48,7 +48,7 @@ param(
     [switch]$Portable,
     [string]$CertificateThumbprint,
     [switch]$CheckOnly,
-    [ValidateSet('win-x64', 'win-arm64')][string]$Runtime = 'win-x64'
+    [ValidateSet('win-x64', 'win-arm64', 'win-x86')][string]$Runtime = 'win-x64'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -80,44 +80,46 @@ if ($CheckOnly) {
 elseif (-not $PublishDir) {
     $PublishDir = Join-Path $root "publish\$Runtime"
     Remove-Item $PublishDir -Recurse -Force -ErrorAction SilentlyContinue
-    # Unhwp's package has no win-arm64 library: the pinned ARM64 build goes next to Filee.exe through the build.
+    # Unhwp's package has no win-arm64 library: the pinned ARM64 build goes next to Filee.exe.
+    # The x86 build deliberately omits unverified native engines and the incompatible Explorer extension.
     $native = @()
     if ($Runtime -eq 'win-arm64') {
         $natives = Join-Path $cache 'win-arm64-native'
         & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only unhwp -Destination $natives
         $native = @("-p:UnhwpNativeLibrary=$(Join-Path $natives 'unhwp\unhwp.dll')")
     }
+    $readyToRun = if ($Runtime -eq 'win-x86') { 'false' } else { 'true' }
     Invoke-Checked 'dotnet publish' {
         dotnet publish (Join-Path $root 'src\Filee.App\Filee.App.csproj') -c Release -r $Runtime --self-contained `
-            "-p:Version=$Version" -p:PublishReadyToRun=true -p:FileeRelease=true @native -o $PublishDir
+            "-p:Version=$Version" "-p:PublishReadyToRun=$readyToRun" -p:FileeRelease=true @native -o $PublishDir
     }
     # The command line, in the same folder so it shares the runtime and the engines (filee-cli.exe). Its name can't
     # be filee.exe next to Filee.exe, so the "filee" command is cli\filee.cmd, which Setup can put on PATH.
     Invoke-Checked 'dotnet publish (cli)' {
         dotnet publish (Join-Path $root 'src\Filee.Cli\Filee.Cli.csproj') -c Release -r $Runtime --self-contained `
-            "-p:Version=$Version" -p:PublishReadyToRun=true -p:FileeRelease=true @native -o $PublishDir
+            "-p:Version=$Version" "-p:PublishReadyToRun=$readyToRun" -p:FileeRelease=true @native -o $PublishDir
     }
     # Native debug symbols from NuGet packages (libSkiaSharp.pdb, libHarfBuzzSharp.pdb: ~105 MB) are useless to users.
     # Filee.App's publish removes them, but publishing the command line into the same folder brings them back.
     Get-ChildItem $PublishDir -Filter 'lib*.pdb' | Remove-Item
     New-Item -ItemType Directory -Force -Path (Join-Path $PublishDir 'cli') | Out-Null
     Set-Content (Join-Path $PublishDir 'cli\filee.cmd') "@`"%~dp0..\filee-cli.exe`" %*" -Encoding ascii
-    # Next to Filee.exe: the Explorer menu package's external location is the install folder.
-    $architecture = $Runtime.Substring(4)
-    & (Join-Path $PSScriptRoot 'build-explorer-menu.ps1') -Destination $PublishDir -Version $Version -Architecture $architecture
-    # Only the small rhwp and 7-Zip are bundled; the app downloads the others when the user picks them. The Microsoft
-    # C++ runtime goes next to rhwp.exe and next to Filee.exe (unhwp.dll imports VCRUNTIME140.dll), so neither needs
-    # the Visual C++ Redistributable (#248). The ARM64 builds need none.
-    $runtimeTo = @{}
-    if ($Runtime -eq 'win-x64') { $runtimeTo = @{ RuntimeTo = $PublishDir } }
-    & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only rhwp, 7zip -Destination (Join-Path $PublishDir 'engines') @runtimeTo
+    if ($Runtime -ne 'win-x86') {
+        # Explorer is a 64-bit process on 64-bit Windows and cannot load a 32-bit shell extension.
+        $architecture = $Runtime.Substring(4)
+        & (Join-Path $PSScriptRoot 'build-explorer-menu.ps1') -Destination $PublishDir -Version $Version -Architecture $architecture
+        # Only the small rhwp and 7-Zip are bundled; the app downloads the others when the user picks them.
+        $runtimeTo = @{}
+        if ($Runtime -eq 'win-x64') { $runtimeTo = @{ RuntimeTo = $PublishDir } }
+        & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only rhwp, 7zip -Destination (Join-Path $PublishDir 'engines') @runtimeTo
+    }
 }
 $PublishDir = (Resolve-Path $PublishDir).Path
 if (-not (Test-Path (Join-Path $PublishDir 'Filee.exe'))) { throw "Filee.exe is missing in $PublishDir" }
 if (-not $CheckOnly) {
     # Without them rhwp and unhwp fail on PCs without the Visual C++ Redistributable (#248). They go into the payload
     # and the portable zip; Setup checks again after unpacking (RuntimeCheck) on the user's PC.
-    $required = if ($Runtime -eq 'win-x64') { 'vcruntime140.dll', 'engines\rhwp\msvcp140.dll', 'engines\rhwp\vcruntime140.dll' } else { @('unhwp.dll') }
+    $required = if ($Runtime -eq 'win-x64') { 'vcruntime140.dll', 'engines\rhwp\msvcp140.dll', 'engines\rhwp\vcruntime140.dll' } elseif ($Runtime -eq 'win-arm64') { @('unhwp.dll') } else { @() }
     foreach ($dll in $required) {
         if (-not (Test-Path (Join-Path $PublishDir $dll))) { throw "$dll is missing in $PublishDir (see fetch-engines.ps1)" }
     }
@@ -146,8 +148,8 @@ if ($sign) {
     & $sign -Path $PublishDir, $SetupProgram -CertificateThumbprint $CertificateThumbprint
 }
 
-# The x64 names are the ones Filee's updater looks for (-win-Setup.exe, -SHA256SUMS.txt). The ARM64 build writes its own
-# sums file; a release adds those lines to the x64 one instead (sign-release.ps1).
+# The x64 names are the ones Filee's updater looks for (-win-Setup.exe, -SHA256SUMS.txt). ARM64 and x86 have
+# architecture-specific names and checksum files.
 $prefix = if ($Runtime -eq 'win-x64') { "Filee-$Version-win" } else { "Filee-$Version-$Runtime" }
 $setupExe = Join-Path $OutputDir "$prefix-Setup.exe"
 Write-Host "pack installer $Version"
