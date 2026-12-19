@@ -351,6 +351,13 @@
           "sha256": "a2b66c93fe7019ce695a885eacbff8851983c9014d771cb4d3d0bef0732378e8",
           "size": 12058624,
           "kind": "zip"
+        },
+        "ffmpeg": {
+          "version": "N-130073-g2a475454f8",
+          "url": "https://github.com/defisym/FFmpeg-Builds-Win32/releases/download/autobuild-2026-12-16-05-51/ffmpeg-N-130073-g2a475454f8-win32-gpl.zip",
+          "sha256": "915f04d9240f494b32b6b00f65d641acef4f62ef5861a5d1e4b560fa4e770f0f",
+          "size": 156988684,
+          "kind": "zip"
         }
       }
     }
