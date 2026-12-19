@@ -30,6 +30,11 @@ jobs:
       - name: Restore win-x86
         run: dotnet restore Filee.slnx -r win-x86
 
+      # The Windows runner is x64; these x64 tools are test fixtures only and are not copied into the x86 output.
+      - name: Prepare Windows test engines
+        shell: pwsh
+        run: ./build/fetch-engines.ps1 -Runtime win-x64 -Only rhwp,7zip
+
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
