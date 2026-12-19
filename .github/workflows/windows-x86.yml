@@ -1,0 +1,56 @@
+name: Windows x86 validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/windows-x86]
+    paths:
+      - '.github/workflows/windows-x86.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'Directory.*'
+      - 'global.json'
+
+permissions:
+  contents: read
+
+jobs:
+  build-x86:
+    name: Build and test (win-x86)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Filee.slnx
+
+      - name: Test
+        run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
+
+      - name: Publish application for 32-bit Windows
+        run: dotnet publish src/Filee.App/Filee.App.csproj -c Release -r win-x86 --self-contained -p:PublishReadyToRun=true -p:FileeRelease=true -o publish/win-x86
+
+      - name: Check x86 executable architecture
+        shell: pwsh
+        run: |
+          $exe = Get-Item publish/win-x86/Filee.exe
+          if (-not $exe.Exists) { throw 'Filee.exe was not published.' }
+          $bytes = [System.IO.File]::ReadAllBytes($exe.FullName)
+          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'Filee.exe is not a PE executable.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt32($bytes, $pe) -ne 0x00004550) { throw 'Invalid PE signature.' }
+          $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+          if ($machine -ne 0x014C) { throw ('Expected x86 PE machine 0x014C, got 0x{0:X4}.' -f $machine) }
+          Write-Host 'Filee.exe is a 32-bit x86 Windows executable.'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: filee-win-x86-app-validation
+          path: publish/win-x86/
+          if-no-files-found: error
+          retention-days: 14
