@@ -340,7 +340,7 @@
         },
         "libreoffice": {
           "version": "26.2.7",
-          "url": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.7.3/win/x86/LibreOffice_26.2.7_Win_x86.msi",
+          "url": "https://download.documentfoundation.org/libreoffice/stable/26.2.7/win/x86/LibreOffice_26.2.7_Win_x86.msi",
           "sha256": "c25adc5a23417d17694ab5932b474d154c7b8388bd0b86303031e4301d323e2e",
           "size": 351883264,
           "kind": "msi"
