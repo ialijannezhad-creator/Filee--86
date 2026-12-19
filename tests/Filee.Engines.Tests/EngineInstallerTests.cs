@@ -34,6 +34,7 @@ public sealed class EngineInstallerTests : IDisposable
 
     [Theory]
     [InlineData("win-x64")]
+    [InlineData("win-x86")]
     [InlineData("osx-x64")]
     [InlineData("osx-arm64")]
     public void LibreOffice_is_pinned_to_its_permanent_archive(string runtime)
