@@ -328,6 +328,17 @@
           "kind": "zip"
         }
       }
+    },
+    "win-x86": {
+      "components": {
+        "7zip": {
+          "version": "26.06",
+          "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606.msi",
+          "sha256": "1b3694f6f1449fb5ee98cbdae5b3dcce4a86e7f4929e8543dc28b89b55b89187",
+          "size": 1569792,
+          "kind": "msi"
+        }
+      }
     }
   }
 }
