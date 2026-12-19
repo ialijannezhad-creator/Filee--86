@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-x86:
-    name: Build and test (win-x86)
+    name: Build installer and portable (win-x86)
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -27,44 +27,46 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Restore for the actual target RID so NuGet resolves Windows x86 native assets.
       - name: Restore win-x86
         run: dotnet restore Filee.slnx -r win-x86
 
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
-      - name: Publish application for 32-bit Windows
-        run: dotnet publish src/Filee.App/Filee.App.csproj -c Release -r win-x86 --self-contained --no-restore -p:FileeRelease=true -o publish/win-x86/app
-
-      - name: Publish command-line tool for 32-bit Windows
-        run: dotnet publish src/Filee.Cli/Filee.Cli.csproj -c Release -r win-x86 --self-contained --no-restore -p:FileeRelease=true -o publish/win-x86/cli
-
-      - name: Publish installer engine for 32-bit Windows
-        run: dotnet publish src/Filee.Setup/Filee.Setup.csproj -c Release -r win-x86 --self-contained --no-restore -p:FileeSetupPublish=true -o publish/win-x86/setup
-
-      - name: Check x86 executable architecture
+      - name: Build x86 installer and portable archive
         shell: pwsh
         run: |
-          $files = @(
-            'publish/win-x86/app/Filee.exe',
-            'publish/win-x86/cli/filee-cli.exe',
-            'publish/win-x86/setup/Filee.Setup.exe'
-          )
-          foreach ($file in $files) {
-            if (-not (Test-Path $file)) { throw "$file was not published." }
-            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $file))
-            if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$file is not a PE executable." }
+          ./build/build-installer.ps1 -Runtime win-x86 -Portable -OutputDir publish/release
+
+      - name: Verify installer and portable executables are x86
+        shell: pwsh
+        run: |
+          function Assert-X86Pe([string]$Path) {
+            if (-not (Test-Path $Path)) { throw "$Path was not produced." }
+            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $Path))
+            if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$Path is not a PE executable." }
             $pe = [BitConverter]::ToInt32($bytes, 0x3C)
-            if ($pe -lt 0 -or $pe + 6 -gt $bytes.Length -or [BitConverter]::ToUInt32($bytes, $pe) -ne 0x00004550) { throw "$file has an invalid PE header." }
+            if ($pe -lt 0 -or $pe + 6 -gt $bytes.Length -or [BitConverter]::ToUInt32($bytes, $pe) -ne 0x00004550) { throw "$Path has an invalid PE header." }
             $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
-            if ($machine -ne 0x014C) { throw ("Expected x86 PE machine 0x014C for {0}, got 0x{1:X4}." -f $file, $machine) }
-            Write-Host "$file is a 32-bit x86 executable."
+            if ($machine -ne 0x014C) { throw ("Expected x86 PE machine 0x014C for {0}, got 0x{1:X4}." -f $Path, $machine) }
+            Write-Host "$Path is x86."
           }
+
+          $setup = Get-ChildItem publish/release/*-win-x86-Setup.exe | Select-Object -First 1
+          $portable = Get-ChildItem publish/release/*-win-x86-Portable.zip | Select-Object -First 1
+          if (-not $setup) { throw 'The x86 installer was not produced.' }
+          if (-not $portable) { throw 'The x86 portable archive was not produced.' }
+          Assert-X86Pe $setup.FullName
+
+          $expanded = Join-Path $env:RUNNER_TEMP 'filee-x86-portable'
+          Remove-Item $expanded -Recurse -Force -ErrorAction SilentlyContinue
+          Expand-Archive -LiteralPath $portable.FullName -DestinationPath $expanded
+          Assert-X86Pe (Join-Path $expanded 'Filee.exe')
+          Assert-X86Pe (Join-Path $expanded 'filee-cli.exe')
 
       - uses: actions/upload-artifact@v7
         with:
-          name: filee-win-x86-validation
-          path: publish/win-x86/
+          name: filee-win-x86-installer-portable
+          path: publish/release/
           if-no-files-found: error
           retention-days: 14
