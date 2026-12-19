@@ -344,6 +344,13 @@
           "sha256": "c25adc5a23417d17694ab5932b474d154c7b8388bd0b86303031e4301d323e2e",
           "size": 351883264,
           "kind": "msi"
+        },
+        "exiftool": {
+          "version": "13.68",
+          "url": "https://sourceforge.net/projects/exiftool/files/exiftool-13.68_32.zip/download",
+          "sha256": "a2b66c93fe7019ce695a885eacbff8851983c9014d771cb4d3d0bef0732378e8",
+          "size": 12058624,
+          "kind": "zip"
         }
       }
     }
