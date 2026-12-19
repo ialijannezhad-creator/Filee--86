@@ -221,6 +221,7 @@ public class UpdateServiceTests
     [Theory]
     [InlineData("win-portable", "Filee-9.9.9-win-Portable.zip", "Filee-9.9.9-SHA256SUMS.txt")]
     [InlineData("win-arm64-portable", "Filee-9.9.9-win-arm64-Portable.zip", "Filee-9.9.9-SHA256SUMS.txt")]
+    [InlineData("win-x86-portable", "Filee-9.9.9-win-x86-Portable.zip", "Filee-9.9.9-win-x86-SHA256SUMS.txt")]
     public void Windows_portable_takes_portable_zip_and_shared_windows_checksums(string target, string expectedInstaller, string expectedSums)
     {
         using var release = ReleaseWithEveryPlatform();
@@ -251,6 +252,7 @@ public class UpdateServiceTests
     {
         Assert.Equal("win", UpdateService.GetWindowsTarget(Architecture.X64));
         Assert.Equal("win-arm64", UpdateService.GetWindowsTarget(Architecture.Arm64));
+        Assert.Equal("win-x86", UpdateService.GetWindowsTarget(Architecture.X86));
     }
 
     [Fact]
