@@ -104,7 +104,11 @@ elseif (-not $PublishDir) {
     Get-ChildItem $PublishDir -Filter 'lib*.pdb' | Remove-Item
     New-Item -ItemType Directory -Force -Path (Join-Path $PublishDir 'cli') | Out-Null
     Set-Content (Join-Path $PublishDir 'cli\filee.cmd') "@`"%~dp0..\filee-cli.exe`" %*" -Encoding ascii
-    if ($Runtime -ne 'win-x86') {
+    if ($Runtime -eq 'win-x86') {
+        # The verified 32-bit 7-Zip build keeps archive extraction and archive-to-ISO support available.
+        & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only 7zip -Destination (Join-Path $PublishDir 'engines')
+    }
+    else {
         # Explorer is a 64-bit process on 64-bit Windows and cannot load a 32-bit shell extension.
         $architecture = $Runtime.Substring(4)
         & (Join-Path $PSScriptRoot 'build-explorer-menu.ps1') -Destination $PublishDir -Version $Version -Architecture $architecture
