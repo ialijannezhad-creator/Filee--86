@@ -119,13 +119,13 @@ public class UpdateServiceTests
           {"name": "Filee-9.9.9-linux-x64.tar.gz", "size": 4100, "browser_download_url": "{{Base}}Filee-9.9.9-linux-x64.tar.gz"},
           {"name": "Filee-9.9.9-osx-arm64-SHA256SUMS.txt", "size": 189, "browser_download_url": "{{Base}}Filee-9.9.9-osx-arm64-SHA256SUMS.txt"},
           {"name": "Filee-9.9.9-osx-x64-SHA256SUMS.txt", "size": 189, "browser_download_url": "{{Base}}Filee-9.9.9-osx-x64-SHA256SUMS.txt"},
+          {"name": "Filee-9.9.9-win-x86-SHA256SUMS.txt", "size": 192, "browser_download_url": "{{Base}}Filee-9.9.9-win-x86-SHA256SUMS.txt"},
           {"name": "Filee-9.9.9-SHA256SUMS.txt", "size": 384, "browser_download_url": "{{Base}}Filee-9.9.9-SHA256SUMS.txt"},
           {"name": "Filee-9.9.9-SHA256SUMS.txt.sig", "size": 89, "browser_download_url": "{{Base}}Filee-9.9.9-SHA256SUMS.txt.sig"},
           {"name": "Filee-9.9.9-win-Portable.zip", "size": 5000, "browser_download_url": "{{Base}}Filee-9.9.9-win-Portable.zip"},
           {"name": "Filee-9.9.9-win-Setup.exe", "size": 6000, "browser_download_url": "{{Base}}Filee-9.9.9-win-Setup.exe"},
           {"name": "Filee-9.9.9-win-arm64-Portable.zip", "size": 5100, "browser_download_url": "{{Base}}Filee-9.9.9-win-arm64-Portable.zip"},
           {"name": "Filee-9.9.9-win-arm64-Setup.exe", "size": 6100, "browser_download_url": "{{Base}}Filee-9.9.9-win-arm64-Setup.exe"},
-          {"name": "Filee-9.9.9-win-x86-SHA256SUMS.txt", "size": 192, "browser_download_url": "{{Base}}Filee-9.9.9-win-x86-SHA256SUMS.txt"},
           {"name": "Filee-9.9.9-win-x86-Portable.zip", "size": 5200, "browser_download_url": "{{Base}}Filee-9.9.9-win-x86-Portable.zip"},
           {"name": "Filee-9.9.9-win-x86-Setup.exe", "size": 6200, "browser_download_url": "{{Base}}Filee-9.9.9-win-x86-Setup.exe"}
         """;
