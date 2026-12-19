@@ -9,6 +9,14 @@ namespace Filee.Engines.Tests;
 public class EngineProbeTests
 {
     [Theory]
+    [InlineData(true, System.Runtime.InteropServices.Architecture.X86, "gswin32c.exe")]
+    [InlineData(true, System.Runtime.InteropServices.Architecture.X64, "gswin64c.exe")]
+    [InlineData(true, System.Runtime.InteropServices.Architecture.Arm64, "gswin64c.exe")]
+    [InlineData(false, System.Runtime.InteropServices.Architecture.X86, "gs")]
+    public void Ghostscript_executable_matches_the_process_architecture(bool windows, System.Runtime.InteropServices.Architecture architecture, string expected) =>
+        Assert.Equal(expected, EngineEnvironment.GhostscriptProgramName(windows, architecture));
+
+    [Theory]
     [InlineData(@"\\server\share\tools\bin", @"\\server\share")]
     [InlineData(@"\\server\share", @"\\server\share")]
     [InlineData(@"\\server\share\", @"\\server\share")]
