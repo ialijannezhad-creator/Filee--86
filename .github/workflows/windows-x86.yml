@@ -35,6 +35,20 @@ jobs:
         shell: pwsh
         run: ./build/fetch-engines.ps1 -Runtime win-x64 -Only rhwp,7zip
 
+      - name: Verify the 32-bit ExifTool engine
+        shell: pwsh
+        run: |
+          $engines = Join-Path $env:RUNNER_TEMP 'filee-x86-engines'
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only exiftool -Destination $engines
+          $exe = Join-Path $engines 'exiftool/exiftool.exe'
+          if (-not (Test-Path $exe)) { throw 'The x86 ExifTool executable was not extracted.' }
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'ExifTool is not a PE executable.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'ExifTool is not a 32-bit x86 executable.' }
+          & $exe -ver
+          if ($LASTEXITCODE -ne 0) { throw "ExifTool failed to start (exit code $LASTEXITCODE)." }
+
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
