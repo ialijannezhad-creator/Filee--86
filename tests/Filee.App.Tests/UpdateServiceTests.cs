@@ -124,7 +124,10 @@ public class UpdateServiceTests
           {"name": "Filee-9.9.9-win-Portable.zip", "size": 5000, "browser_download_url": "{{Base}}Filee-9.9.9-win-Portable.zip"},
           {"name": "Filee-9.9.9-win-Setup.exe", "size": 6000, "browser_download_url": "{{Base}}Filee-9.9.9-win-Setup.exe"},
           {"name": "Filee-9.9.9-win-arm64-Portable.zip", "size": 5100, "browser_download_url": "{{Base}}Filee-9.9.9-win-arm64-Portable.zip"},
-          {"name": "Filee-9.9.9-win-arm64-Setup.exe", "size": 6100, "browser_download_url": "{{Base}}Filee-9.9.9-win-arm64-Setup.exe"}
+          {"name": "Filee-9.9.9-win-arm64-Setup.exe", "size": 6100, "browser_download_url": "{{Base}}Filee-9.9.9-win-arm64-Setup.exe"},
+          {"name": "Filee-9.9.9-win-x86-SHA256SUMS.txt", "size": 192, "browser_download_url": "{{Base}}Filee-9.9.9-win-x86-SHA256SUMS.txt"},
+          {"name": "Filee-9.9.9-win-x86-Portable.zip", "size": 5200, "browser_download_url": "{{Base}}Filee-9.9.9-win-x86-Portable.zip"},
+          {"name": "Filee-9.9.9-win-x86-Setup.exe", "size": 6200, "browser_download_url": "{{Base}}Filee-9.9.9-win-x86-Setup.exe"}
         """;
 
     private static JsonDocument ReleaseWithEveryPlatform(string extraAssets = "") =>
@@ -230,6 +233,17 @@ public class UpdateServiceTests
 
         Assert.Equal(expectedInstaller, installer?.Name);
         Assert.Equal(expectedSums, checksums?.Name);
+    }
+
+    [Fact]
+    public void X86_windows_takes_its_own_setup_and_checksum_file()
+    {
+        using var release = ReleaseWithEveryPlatform();
+
+        var (installer, checksums) = UpdateService.FindFiles(release.RootElement, "win-x86");
+
+        Assert.Equal("Filee-9.9.9-win-x86-Setup.exe", installer?.Name);
+        Assert.Equal("Filee-9.9.9-win-x86-SHA256SUMS.txt", checksums?.Name);
     }
 
     [Fact]
