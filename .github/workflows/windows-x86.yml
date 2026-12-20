@@ -1,5 +1,9 @@
 name: Windows x86 validation
 
+concurrency:
+  group: windows-x86-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
