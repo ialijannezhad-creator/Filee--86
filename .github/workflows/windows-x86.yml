@@ -174,8 +174,13 @@ jobs:
           if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'LibreOffice is not a PE executable.' }
           $pe = [BitConverter]::ToInt32($bytes, 0x3C)
           if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'LibreOffice is not a 32-bit x86 executable.' }
-          & $exe --version
-          if ($LASTEXITCODE -ne 0) { throw "LibreOffice failed to start (exit code $LASTEXITCODE)." }
+          $console = Join-Path $env:GITHUB_WORKSPACE 'engines/libreoffice/program/soffice.com'
+          if (-not (Test-Path $console)) { throw 'LibreOffice console launcher soffice.com was not extracted.' }
+          $consoleBytes = [System.IO.File]::ReadAllBytes($console)
+          $consolePe = [BitConverter]::ToInt32($consoleBytes, 0x3C)
+          if ([BitConverter]::ToUInt16($consoleBytes, $consolePe + 4) -ne 0x014C) { throw 'LibreOffice console launcher is not x86.' }
+          & $console --headless --version
+          if ($LASTEXITCODE -ne 0) { throw "LibreOffice console launcher failed (exit code $LASTEXITCODE)." }
 
       - name: Verify the 32-bit Whisper transcription engine
         shell: pwsh
