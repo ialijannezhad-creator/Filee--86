@@ -262,8 +262,10 @@ jobs:
           Assert-X86Pe (Join-Path $expanded 'filee-cli.exe')
 
           # --quit exercises the actual self-contained x86 app startup path without opening a GUI on the runner.
-          & (Join-Path $expanded 'Filee.exe') --quit
-          if ($LASTEXITCODE -ne 0) { throw "The x86 Filee app failed its startup/quit smoke test (exit code $LASTEXITCODE)." }
+          # Filee.exe is a Windows GUI-subsystem executable, so PowerShell's $LASTEXITCODE is not populated.
+          # Start-Process captures its real process exit code while still exercising the self-contained x86 startup path.
+          $appProcess = Start-Process -FilePath (Join-Path $expanded 'Filee.exe') -ArgumentList '--quit' -Wait -PassThru
+          if ($appProcess.ExitCode -ne 0) { throw "The x86 Filee app failed its startup/quit smoke test (exit code $($appProcess.ExitCode))." }
 
           & (Join-Path $expanded 'filee-cli.exe') version
           if ($LASTEXITCODE -ne 0) { throw "The x86 CLI failed its version smoke test (exit code $LASTEXITCODE)." }
