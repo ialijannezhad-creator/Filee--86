@@ -156,8 +156,8 @@ def build_rhwp(output, work, target=None):
     source = os.path.join(work, "rhwp")
     fetch(RHWP_REPOSITORY, RHWP_COMMIT, source)
     program_name = "rhwp.exe" if WINDOWS else "rhwp"
-    program = os.path.join(cargo(source, work, "rhwp", ["--bin", "rhwp"]), program_name)
-    check_windows_binary(program)
+    program = os.path.join(cargo(source, work, "rhwp", ["--bin", "rhwp"], target), program_name)
+    check_windows_binary(program, target)
     version = run([program, "--version"], capture=True)
     print(version.strip())
     if RHWP_VERSION not in version:
@@ -172,17 +172,22 @@ def build_rhwp(output, work, target=None):
                       f"{platform.machine()}")
 
 
-def build_unhwp(output, work):
+def build_unhwp(output, work, target=None):
     source = os.path.join(work, "unhwp")
     fetch(UNHWP_REPOSITORY, UNHWP_COMMIT, source)
     library_name = "unhwp.dll" if WINDOWS else "libunhwp.so"
     # --lib builds the crate's cdylib (the C ABI behind the "ffi" feature) next to its rlib.
-    library = os.path.join(cargo(source, work, "unhwp", ["-p", "unhwp", "--lib", "--features", "ffi"]), library_name)
-    check_windows_binary(library)
-    version = unhwp_version(library)
-    print(f"unhwp_version() = {version}")
-    if version != UNHWP_VERSION:
-        raise BuildError(f"unhwp_version() returned {version!r}, expected {UNHWP_VERSION}.")
+    library = os.path.join(cargo(source, work, "unhwp", ["-p", "unhwp", "--lib", "--features", "ffi"], target), library_name)
+    check_windows_binary(library, target)
+    # A cross-built x86 DLL cannot be loaded by the x64 Python process on the build runner. Its PE
+    # architecture and static imports are checked here; the x86 app smoke test loads it later.
+    if target:
+        version = None
+    else:
+        version = unhwp_version(library)
+        print(f"unhwp_version() = {version}")
+        if version != UNHWP_VERSION:
+            raise BuildError(f"unhwp_version() returned {version!r}, expected {UNHWP_VERSION}.")
     os.makedirs(output, exist_ok=True)
     shutil.copy2(library, os.path.join(output, library_name))
     copy_notices(source, output, ("LICENSE",))
@@ -211,12 +216,12 @@ def copy_notices(source, output, names):
         raise BuildError(f"{source} has no LICENSE file to ship with the build.")
 
 
-def check_windows_binary(path):
+def check_windows_binary(path, target=None):
     """A Windows build must be for this machine and must not need the Visual C++ Redistributable."""
     if not WINDOWS:
         return
     machine, imports = pe_imports(path)
-    expected = {"AMD64": "x64", "ARM64": "arm64"}.get(platform.machine().upper())
+    expected = "x86" if target == "i686-pc-windows-msvc" else {"AMD64": "x64", "ARM64": "arm64"}.get(platform.machine().upper())
     if machine != expected:
         raise BuildError(f"{os.path.basename(path)} is built for {machine}, expected {expected}.")
     runtime = [name for name in imports if VC_RUNTIME_DLL.match(name)]
@@ -236,9 +241,14 @@ def pe_imports(path):
         raise BuildError(f"{path} is not a PE file.")
     machine, sections, _, _, _, optional_size, _ = struct.unpack_from("<HHIIIHH", data, header + 4)
     optional = header + 24
-    if struct.unpack_from("<H", data, optional)[0] != 0x20B:
-        raise BuildError(f"{path} is not a 64-bit PE file.")
-    import_rva = struct.unpack_from("<I", data, optional + 112 + 8)[0]
+    magic = struct.unpack_from("<H", data, optional)[0]
+    if magic == 0x20B:       # PE32+
+        directory_offset = 112
+    elif magic == 0x10B:     # PE32 (32-bit x86)
+        directory_offset = 96
+    else:
+        raise BuildError(f"{path} has an unsupported PE optional-header format ({magic:#x}).")
+    import_rva = struct.unpack_from("<I", data, optional + directory_offset + 8)[0]
     table = optional + optional_size
     section_list = [struct.unpack_from("<IIII", data, table + 40 * index + 8) for index in range(sections)]
 
@@ -283,6 +293,7 @@ def main(argv=None):
     parser.add_argument("component", choices=["check", "rhwp", "unhwp"])
     parser.add_argument("--output", help="folder for the built files (must not exist yet)")
     parser.add_argument("--work", help="scratch folder (default: a new temporary folder)")
+    parser.add_argument("--target", help="cross target; currently i686-pc-windows-msvc for Windows x86")
     options = parser.parse_args(argv)
     try:
         check()
@@ -300,9 +311,9 @@ def main(argv=None):
         work = os.path.abspath(options.work) if options.work else tempfile.mkdtemp(prefix=f"filee-{options.component}-")
         os.makedirs(work, exist_ok=True)
         if options.component == "rhwp":
-            build_rhwp(output, work)
+            build_rhwp(output, work, options.target)
         else:
-            build_unhwp(output, work)
+            build_unhwp(output, work, options.target)
         print(f"{options.component} ready in {output}: {', '.join(sorted(os.listdir(output)))}")
         return 0
     except BuildError as error:
