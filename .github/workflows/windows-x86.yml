@@ -375,6 +375,63 @@ jobs:
           $recognized = Get-Content (Join-Path $ocrOutput 'filee-x86-tesseract.txt') -Raw
           if ($recognized -notmatch 'Filee reads scanned pages') { throw "Tesseract x86 OCR returned unexpected text: $recognized" }
 
+          # Calibre MSI: install through Filee, then exercise the app's TXT -> EPUB route.
+          $calibreMsi = Get-ChildItem $cache -Filter 'calibre-5.44.0.msi' | Select-Object -First 1
+          if (-not $calibreMsi) { throw 'The pinned x86 Calibre MSI is missing from the cache.' }
+          & $cli engines install calibre --from $calibreMsi.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 Calibre engine.' }
+          $ebookInput = Join-Path $env:RUNNER_TEMP 'filee-x86-calibre.txt'
+          Set-Content -Path $ebookInput -Value 'Filee x86 Calibre application integration test.' -Encoding utf8
+          $ebookOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-calibre-output'
+          New-Item -ItemType Directory -Force -Path $ebookOutput | Out-Null
+          & $cli convert $ebookInput --to epub --output $ebookOutput
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $ebookOutput 'filee-x86-calibre.epub'))) {
+            throw 'The x86 Filee CLI could not convert TXT to EPUB through Calibre.'
+          }
+
+          # LibreOffice MSI: create a minimal ODT package and convert it to PDF through Filee.
+          $libreOfficeMsi = Get-ChildItem $cache -Filter 'LibreOffice_26.2.7_Win_x86.msi' | Select-Object -First 1
+          if (-not $libreOfficeMsi) { throw 'The pinned x86 LibreOffice MSI is missing from the cache.' }
+          & $cli engines install libreoffice --from $libreOfficeMsi.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 LibreOffice engine.' }
+
+          Add-Type -AssemblyName System.IO.Compression
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $odt = Join-Path $env:RUNNER_TEMP 'filee-x86-libreoffice.odt'
+          $archive = [System.IO.Compression.ZipFile]::Open($odt, [System.IO.Compression.ZipArchiveMode]::Create)
+          try {
+            $mimetype = $archive.CreateEntry('mimetype', [System.IO.Compression.CompressionLevel]::NoCompression)
+            $writer = New-Object System.IO.StreamWriter($mimetype.Open(), [System.Text.Encoding]::ASCII)
+            $writer.Write('application/vnd.oasis.opendocument.text')
+            $writer.Dispose()
+
+            $content = '<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.2"><office:body><office:text><text:p>Filee x86 LibreOffice conversion test</text:p></office:text></office:body></office:document-content>'
+            $entry = $archive.CreateEntry('content.xml')
+            $writer = New-Object System.IO.StreamWriter($entry.Open(), [System.Text.UTF8Encoding]::new($false))
+            $writer.Write($content)
+            $writer.Dispose()
+
+            $styles = '<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" office:version="1.2"><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>'
+            $entry = $archive.CreateEntry('styles.xml')
+            $writer = New-Object System.IO.StreamWriter($entry.Open(), [System.Text.UTF8Encoding]::new($false))
+            $writer.Write($styles)
+            $writer.Dispose()
+
+            $manifest = '<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>'
+            $entry = $archive.CreateEntry('META-INF/manifest.xml')
+            $writer = New-Object System.IO.StreamWriter($entry.Open(), [System.Text.UTF8Encoding]::new($false))
+            $writer.Write($manifest)
+            $writer.Dispose()
+          }
+          finally { $archive.Dispose() }
+
+          $pdfOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-libreoffice-output'
+          New-Item -ItemType Directory -Force -Path $pdfOutput | Out-Null
+          & $cli convert $odt --to pdf --output $pdfOutput
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $pdfOutput 'filee-x86-libreoffice.pdf'))) {
+            throw 'The x86 Filee CLI could not convert ODT to PDF through LibreOffice.'
+          }
+
       - name: Test the x86 installer in an isolated install-update-uninstall sandbox
         shell: pwsh
         run: |
