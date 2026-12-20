@@ -231,7 +231,7 @@ def check_windows_binary(path, target=None):
 
 
 def pe_imports(path):
-    """The machine (x64, arm64) and the imported DLL names of a PE file (its import directory)."""
+    """The machine (x86, x64, arm64) and the imported DLL names of a PE file (its import directory)."""
     with open(path, "rb") as stream:
         data = stream.read()
     if data[:2] != b"MZ":
