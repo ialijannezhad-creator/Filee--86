@@ -228,7 +228,7 @@ jobs:
           python build/build-native.py unhwp --target i686-pc-windows-msvc --output (Join-Path $native 'unhwp') --work $work
 
       - name: Test
-        run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
+        run: dotnet test Filee.slnx -c Release -p:Platform="Any CPU" --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
       - name: Build x86 installer and portable archive
         shell: pwsh
