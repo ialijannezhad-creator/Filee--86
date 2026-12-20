@@ -168,7 +168,7 @@ jobs:
         shell: pwsh
         run: |
           $engines = Join-Path $env:RUNNER_TEMP 'filee-x86-engines'
-          ./build/fetch-engines.ps1 -Runtime win-x86 -Only whisper -Destination $engines
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only whisper,whisper-model -Destination $engines
           $exe = Join-Path $engines 'whisper/whisper-cli.exe'
           if (-not (Test-Path $exe)) { throw 'The x86 whisper-cli executable was not extracted.' }
           $bytes = [System.IO.File]::ReadAllBytes($exe)
@@ -177,6 +177,7 @@ jobs:
           if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'Whisper is not a 32-bit x86 executable.' }
           & $exe --help
           if ($LASTEXITCODE -ne 0) { throw "Whisper failed to start (exit code $LASTEXITCODE)." }
+          if (-not (Test-Path (Join-Path $engines 'whisper-model/ggml-base.bin'))) { throw 'The x86 Whisper base model was not fetched.' }
 
       - uses: actions/setup-python@v7
         with:
