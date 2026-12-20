@@ -156,7 +156,23 @@ try {
     # 0x800700C1 before the x86 payload is packed. Use the x64 host explicitly on 64-bit Windows.
     $dotnetExe = if ($env:ProgramW6432) { Join-Path $env:ProgramW6432 'dotnet\dotnet.exe' } else { (Get-Command dotnet).Source }
     if (-not (Test-Path $dotnetExe)) { throw "The .NET host was not found: $dotnetExe" }
-    Invoke-Checked 'make-setup' { & $dotnetExe run --no-cache build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
+    # dotnet run launches a generated apphost; make sure that child resolves the same x64 hostfxr,
+    # rather than the x86 dotnet host prepended by the MSVC developer environment.
+    $dotnetDirectory = Split-Path $dotnetExe -Parent
+    $previousPath = $env:PATH
+    $previousDotnetRoot = $env:DOTNET_ROOT
+    $previousDotnetRootX64 = $env:DOTNET_ROOT_X64
+    try {
+        $env:PATH = "$dotnetDirectory;$previousPath"
+        $env:DOTNET_ROOT = $dotnetDirectory
+        $env:DOTNET_ROOT_X64 = $dotnetDirectory
+        Invoke-Checked 'make-setup' { & $dotnetExe run --no-cache build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
+    }
+    finally {
+        $env:PATH = $previousPath
+        if ($null -eq $previousDotnetRoot) { Remove-Item Env:DOTNET_ROOT -ErrorAction SilentlyContinue } else { $env:DOTNET_ROOT = $previousDotnetRoot }
+        if ($null -eq $previousDotnetRootX64) { Remove-Item Env:DOTNET_ROOT_X64 -ErrorAction SilentlyContinue } else { $env:DOTNET_ROOT_X64 = $previousDotnetRootX64 }
+    }
 }
 finally {
     Pop-Location
