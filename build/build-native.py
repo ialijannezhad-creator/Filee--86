@@ -52,7 +52,7 @@ UNHWP_COMMIT = "ac4ae33573e8069cf833af3070ea6db8b8bfff0f"
 
 # Visual C++ runtime DLLs, as src/Filee.Setup/Installation/RuntimeCheck.cs matches them.
 VC_RUNTIME_DLL = re.compile(r"^(vcruntime|msvcp|concrt|vcomp|vccorlib|mfc|mfcm)140[a-z0-9_]*\.dll$", re.IGNORECASE)
-PE_MACHINES = {0x8664: "x64", 0xAA64: "arm64"}
+PE_MACHINES = {0x014C: "x86", 0x8664: "x64", 0xAA64: "arm64"}
 
 
 class BuildError(Exception):
@@ -126,7 +126,7 @@ def verify_rhwp_tag():
         print(f"::warning::rhwp tag v{RHWP_VERSION} points at {tagged}, the build uses the pinned {RHWP_COMMIT}.")
 
 
-def cargo(source, work, name, arguments):
+def cargo(source, work, name, arguments, target=None):
     """Runs cargo build with the pinned toolchain; returns the target folder's release directory."""
     if shutil.which("rustup") is None:
         raise BuildError(f"{name} needs rustup (https://rustup.rs).")
@@ -135,16 +135,23 @@ def cargo(source, work, name, arguments):
         # The toolchain of this machine by name: an x64 rustup on Windows on ARM would otherwise build x64 programs.
         toolchain += {"ARM64": "-aarch64", "AMD64": "-x86_64"}[platform.machine().upper()] + "-pc-windows-msvc"
     run(["rustup", "toolchain", "install", toolchain, "--profile", "minimal", "--no-self-update"])
+    if target:
+        if not WINDOWS or target != "i686-pc-windows-msvc":
+            raise BuildError(f"Unsupported cross target {target!r}; only Windows x86 is supported here.")
+        run(["rustup", "target", "add", target, "--toolchain", toolchain])
     # "+toolchain" takes precedence over a repository's rust-toolchain.toml (rhwp's adds a wasm target).
     env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(work, f"{name}-target"))
     if WINDOWS:
         # The C runtime linked in (/MT): nothing to import from the Visual C++ Redistributable.
         env["RUSTFLAGS"] = "-C target-feature=+crt-static"
-    run(["cargo", f"+{toolchain}", "build", "--release", "--locked"] + arguments, cwd=source, env=env)
-    return os.path.join(env["CARGO_TARGET_DIR"], "release")
+    command = ["cargo", f"+{toolchain}", "build", "--release", "--locked"]
+    if target:
+        command += ["--target", target]
+    run(command + arguments, cwd=source, env=env)
+    return os.path.join(env["CARGO_TARGET_DIR"], target, "release") if target else os.path.join(env["CARGO_TARGET_DIR"], "release")
 
 
-def build_rhwp(output, work):
+def build_rhwp(output, work, target=None):
     verify_rhwp_tag()
     source = os.path.join(work, "rhwp")
     fetch(RHWP_REPOSITORY, RHWP_COMMIT, source)
