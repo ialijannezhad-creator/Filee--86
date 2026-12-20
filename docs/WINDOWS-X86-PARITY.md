@@ -15,6 +15,13 @@ binary, and conversion routes need integration tests on a Windows x86 process.
 | Windows 11 top-level Explorer menu | Not applicable to the target Windows 10 x86 system; the modern menu starts with Windows 11 | The x86 build omits the native shell extension |
 | Updater | x86 runtime naming and release asset handling were adapted | Needs an end-to-end update test from an installed x86 build |
 
+The upstream UI inventory currently contains **58 Avalonia view files** and **59 view-model source files**.
+The settings/navigation pages are Home, Engines, Presets, General, Theme, Toolbar, Triggers, Watch Folders,
+Fields, About and Error. Additional windows cover image editing, PDF editing/signing, metadata, RAW development,
+archive passwords, engine setup, AI server/model management, presets/gallery, file groups, clipping, rename,
+spreadsheet print studio, and update/feedback flows. CI enforces that these UI source directories remain identical
+to upstream `main`.
+
 ## Optional external engines
 
 | Engine | x86 status | Current evidence / limitation |
