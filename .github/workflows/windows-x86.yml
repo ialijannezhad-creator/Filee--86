@@ -190,6 +190,13 @@ jobs:
           & (Join-Path $expanded 'filee-cli.exe') version
           if ($LASTEXITCODE -ne 0) { throw "The x86 CLI failed its version smoke test (exit code $LASTEXITCODE)." }
 
+      - name: Test the x86 installer in an isolated install-update-uninstall sandbox
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:GITHUB_WORKSPACE 'build/.cache/setup/Filee.Setup.exe'
+          if (-not (Test-Path $setup)) { throw 'The x86 Setup executable was not produced.' }
+          ./build/build-installer.ps1 -Runtime win-x86 -CheckOnly -SetupProgram $setup
+
       - uses: actions/upload-artifact@v7
         with:
           name: filee-win-x86-installer-portable
