@@ -94,6 +94,20 @@ jobs:
           & $exe.FullName --version
           if ($LASTEXITCODE -ne 0) { throw "Tesseract failed to start (exit code $LASTEXITCODE)." }
 
+      - name: Prepare the 32-bit Tesseract engine for real OCR tests
+        shell: pwsh
+        run: |
+          # Install into the repository's engines folder so EngineEnvironment discovers this exact x86 copy.
+          # The x64 7-Zip test helper from the earlier step can unpack the x86 NSIS installer.
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only tesseract -Destination engines
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'engines/tesseract/tesseract.exe'
+          if (-not (Test-Path $exe)) { throw 'The x86 Tesseract engine was not installed for OCR integration tests.' }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "The x86 Tesseract engine failed to start (exit code $LASTEXITCODE)." }
+
+      - name: Test real OCR conversions with the 32-bit Tesseract engine
+        run: dotnet test tests/Filee.Engines.Tests -c Release --filter "FullyQualifiedName~OcrTests"
+
       - name: Verify the 32-bit calibre ebook engine
         shell: pwsh
         run: |
