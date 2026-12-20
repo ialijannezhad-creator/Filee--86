@@ -1,4 +1,5 @@
 name: Windows x86 validation
+# Re-run x86 validation after the Win32 WindowBackdrop API compatibility fix.
 
 concurrency:
   group: windows-x86-${{ github.ref }}
