@@ -352,6 +352,13 @@
           "size": 50000000,
           "kind": "nsis"
         },
+        "calibre": {
+          "version": "5.44.0",
+          "url": "https://download.calibre-ebook.com/5.44.0/calibre-5.44.0.msi",
+          "sha256": "21903563B5BB5817EE33F3A3EA6B0F3B71C3EAC1793069F89674D70A99F0F080",
+          "size": 55000000,
+          "kind": "msi"
+        },
         "exiftool": {
           "version": "13.68",
           "url": "https://sourceforge.net/projects/exiftool/files/exiftool-13.68_32.zip/download",
