@@ -26,18 +26,19 @@ to upstream `main`.
 
 | Engine | x86 status | Current evidence / limitation |
 |---|---|---|
-| 7-Zip | Verified x86 | Pinned 26.06 MSI; used for archive routes and unpacking NSIS engines |
-| LibreOffice | Verified x86 | Pinned 26.2.7 x86 MSI; HWP extension and Java are not bundled in the x86 package |
-| ExifTool | Verified x86 | Pinned 13.68 32-bit archive |
-| FFmpeg / ffprobe | Verified x86 | Pinned Win32 build; PE architecture and startup checked |
-| Tesseract OCR | Verified x86 | Pinned 5.3.0 Win32 installer; real OCR integration tests passed |
-| calibre | Verified x86 | Pinned 5.44.0; TXT-to-EPUB smoke conversion passed |
-| Whisper | Added; CI verification pending | Pinned Win32 build b4938 and the existing base model; CI checks PE architecture and CLI startup |
-| Ghostscript | Native x86 binary verified; app integration pending | Pinned official 10.08.1 Win32 installer; CI verified PE32 and a real PostScript-to-PDF conversion. A further CI test now exercises Filee's own engine installer and converter path |
+| 7-Zip | Verified x86; app integration pending | Pinned 26.06 MSI; the x86 Filee engine installer uses it to unpack Ghostscript and Tesseract packages |
+| LibreOffice | Pinned x86 package; CI verification pending | Pinned 26.2.7 x86 MSI; HWP extension and Java are not bundled in the x86 package; CI checks PE32 and startup |
+| ExifTool | Pinned x86 package; app integration pending | Pinned 13.68 32-bit archive; CI installs it through Filee and tests a JPEG metadata round-trip |
+| FFmpeg / ffprobe | Pinned x86 package; app integration pending | Pinned Win32 build; CI installs it through Filee and uses it for audio generation and Whisper preprocessing |
+| Tesseract OCR | Pinned x86 package; app integration pending | Pinned 5.3.0 Win32 installer; existing real OCR tests use the x86 engine, and CI adds an x86 Filee OCR round-trip |
+| calibre | Verified x86 | Pinned 5.44.0; TXT-to-EPUB smoke conversion passed with the 32-bit engine; Filee installer integration remains to be tested |
+| Whisper | Pinned x86 package; app integration pending | Pinned Win32 build b4938 and base model; CI installs it with FFmpeg through Filee and attempts a real audio-to-text conversion |
+| Ghostscript | Native x86 binary verified; app integration pending | Pinned official 10.08.1 Win32 installer; CI verified PE32 and a real PostScript-to-PDF conversion. A further CI test exercises Filee's own engine installer and converter path |
 | Pandoc | Not yet Filee-managed on x86 | The official i386 build is old; it must not be presented as equivalent to the current Pandoc route without compatibility testing |
 | WeasyPrint | Not yet Filee-managed on x86 | Current self-contained Windows package is not verified for x86 |
 | Upscayl image upscaler | Not yet supported by a verified x86 package | Current pinned Windows binary is not an x86 build; do not expose it as available without a compatible binary |
 | rhwp HWP engine | x86 cross-build added; CI verification pending | Pinned Rust source is cross-compiled for i686; the x86 app will test HWPX-to-PDF through rhwp |
+| Unhwp native library | x86 cross-build added; CI verification pending | Pinned Rust source is cross-compiled for i686; the x86 app will test HWPX-to-TXT and DLL loading |
 
 ## Built-in conversion families
 
