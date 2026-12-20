@@ -266,6 +266,14 @@ jobs:
             throw 'The x86 Filee CLI could not load Unhwp and convert HWPX to TXT.'
           }
 
+          # HWPX -> PDF exercises the separately bundled rhwp x86 executable through Filee's converter graph.
+          $rhwpOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-rhwp-output'
+          New-Item -ItemType Directory -Force -Path $rhwpOutput | Out-Null
+          & $cli convert $hwpx --to pdf --output $rhwpOutput
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $rhwpOutput 'blank.pdf'))) {
+            throw 'The x86 Filee CLI could not convert HWPX to PDF through rhwp.'
+          }
+
           # Exercise the app's own 7z-sfx EngineInstaller path, then convert through the installed x86 engine.
           $cli = Join-Path $expanded 'filee-cli.exe'
           $ghostscriptInstaller = Join-Path $env:GITHUB_WORKSPACE 'build/.cache/gs10081w32.exe'
