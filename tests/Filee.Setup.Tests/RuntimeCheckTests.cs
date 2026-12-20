@@ -6,6 +6,16 @@ namespace Filee.Setup.Tests;
 
 public class RuntimeCheckTests
 {
+    [Theory]
+    [InlineData(19045, System.Runtime.InteropServices.Architecture.X86, true)]
+    [InlineData(19045, System.Runtime.InteropServices.Architecture.X64, true)]
+    [InlineData(19045, System.Runtime.InteropServices.Architecture.Arm64, true)]
+    [InlineData(17762, System.Runtime.InteropServices.Architecture.X86, false)]
+    [InlineData(19045, System.Runtime.InteropServices.Architecture.Arm, false)]
+    public void Setup_supports_modern_Windows_on_x86_x64_and_ARM64(int build,
+        System.Runtime.InteropServices.Architecture architecture, bool expected) =>
+        Assert.Equal(expected, Program.IsSupportedWindows(build, architecture));
+
     [Fact]
     public void Imports_of_a_windows_program_are_read()
     {
