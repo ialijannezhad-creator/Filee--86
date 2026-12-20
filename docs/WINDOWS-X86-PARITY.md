@@ -10,7 +10,7 @@ binary, and conversion routes need integration tests on a Windows x86 process.
 |---|---|---|
 | Avalonia pages, windows, view models, styles, controls and assets | Inherited unchanged from upstream | CI compares the UI source directories with `main`; x86 publish must keep passing |
 | App startup and native UI libraries | x86 publish and PE architecture check passed | Still needs a real launch on 32-bit Windows 10 |
-| Installer / uninstaller OS gate | Fixed to accept Windows x86, x64 and ARM64 from the minimum supported Windows build | Unit tests cover x86, x64, ARM64 and unsupported ARM |
+| Installer / uninstaller OS gate | Fixed to accept Windows x86, x64 and ARM64 from the minimum supported Windows build | Unit tests cover x86, x64, ARM64 and unsupported ARM; CI also runs isolated install/update/uninstall checks |
 | Classic Explorer context-menu integration | Existing registry-based integration remains in the shared Windows platform code | Needs a manual test on Windows 10 x86 |
 | Windows 11 top-level Explorer menu | Not applicable to the target Windows 10 x86 system; the modern menu starts with Windows 11 | The x86 build omits the native shell extension |
 | Updater | x86 runtime naming and release asset handling were adapted | Needs an end-to-end update test from an installed x86 build |
@@ -26,7 +26,7 @@ binary, and conversion routes need integration tests on a Windows x86 process.
 | Tesseract OCR | Verified x86 | Pinned 5.3.0 Win32 installer; real OCR integration tests passed |
 | calibre | Verified x86 | Pinned 5.44.0; TXT-to-EPUB smoke conversion passed |
 | Whisper | Added; CI verification pending | Pinned Win32 build b4938 and the existing base model; CI checks PE architecture and CLI startup |
-| Ghostscript | Not yet Filee-managed on x86 | Converter now selects `gswin32c.exe`, but the x86 engine download/install path still needs implementation and conversion tests |
+| Ghostscript | Added; CI verification pending | Pinned official 10.08.1 Win32 installer; Filee extracts it without running the vendor installer, then checks the x86 executable and a real PostScript-to-PDF conversion |
 | Pandoc | Not yet Filee-managed on x86 | The official i386 build is old; it must not be presented as equivalent to the current Pandoc route without compatibility testing |
 | WeasyPrint | Not yet Filee-managed on x86 | Current self-contained Windows package is not verified for x86 |
 | Upscayl image upscaler | Not yet supported by a verified x86 package | Current pinned Windows binary is not an x86 build; do not expose it as available without a compatible binary |
