@@ -335,6 +335,28 @@ jobs:
             throw 'The x86 Filee CLI could not transcribe audio through Whisper.'
           }
 
+          # Tesseract x86: install through Filee, generate a text image, and verify OCR content.
+          $tesseractInstaller = Get-ChildItem $cache -Filter 'tesseract-ocr-w32-setup-*.exe' | Select-Object -First 1
+          if (-not $tesseractInstaller) { throw 'The pinned 32-bit Tesseract installer is missing from the cache.' }
+          & $cli engines install tesseract --from $tesseractInstaller.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 Tesseract engine.' }
+
+          Add-Type -AssemblyName System.Drawing
+          $image = Join-Path $env:RUNNER_TEMP 'filee-x86-tesseract.png'
+          $bitmap = New-Object System.Drawing.Bitmap 900, 220
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.Clear([System.Drawing.Color]::White)
+          $font = New-Object System.Drawing.Font('Arial', 42, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+          $graphics.DrawString('Filee reads scanned pages', $font, [System.Drawing.Brushes]::Black, 20, 75)
+          $bitmap.Save($image, [System.Drawing.Imaging.ImageFormat]::Png)
+          $font.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
+          $ocrOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-tesseract-output'
+          New-Item -ItemType Directory -Force -Path $ocrOutput | Out-Null
+          & $cli convert $image --to txt --output $ocrOutput
+          if ($LASTEXITCODE -ne 0) { throw 'The x86 Filee CLI OCR conversion failed.' }
+          $recognized = Get-Content (Join-Path $ocrOutput 'filee-x86-tesseract.txt') -Raw
+          if ($recognized -notmatch 'Filee reads scanned pages') { throw "Tesseract x86 OCR returned unexpected text: $recognized" }
+
       - name: Test the x86 installer in an isolated install-update-uninstall sandbox
         shell: pwsh
         run: |
