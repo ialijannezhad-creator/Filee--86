@@ -215,6 +215,28 @@ jobs:
           & (Join-Path $expanded 'filee-cli.exe') version
           if ($LASTEXITCODE -ne 0) { throw "The x86 CLI failed its version smoke test (exit code $LASTEXITCODE)." }
 
+          # Exercise the app's own 7z-sfx EngineInstaller path, then convert through the installed x86 engine.
+          $cli = Join-Path $expanded 'filee-cli.exe'
+          $ghostscriptInstaller = Join-Path $env:GITHUB_WORKSPACE 'build/.cache/gs10081w32.exe'
+          if (-not (Test-Path $ghostscriptInstaller)) { throw 'The pinned Ghostscript installer cache is missing.' }
+          & $cli engines install ghostscript --from $ghostscriptInstaller
+          if ($LASTEXITCODE -ne 0) { throw "Filee could not install its x86 Ghostscript engine (exit code $LASTEXITCODE)." }
+
+          $input = Join-Path $env:RUNNER_TEMP 'filee-x86-app-ghostscript.ps'
+          $output = Join-Path $env:RUNNER_TEMP 'filee-x86-app-ghostscript-output'
+          New-Item -ItemType Directory -Force -Path $output | Out-Null
+          @'
+          %!PS-Adobe-3.0
+          %%BoundingBox: 0 0 200 200
+          /Helvetica findfont 20 scalefont setfont
+          24 100 moveto (Filee x86 EngineInstaller test) show
+          showpage
+          '@ | Set-Content -Path $input -Encoding ascii
+          & $cli convert $input --to pdf --output $output
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $output 'filee-x86-app-ghostscript.pdf'))) {
+            throw 'The x86 Filee CLI could not convert PostScript to PDF through its installed Ghostscript engine.'
+          }
+
       - name: Test the x86 installer in an isolated install-update-uninstall sandbox
         shell: pwsh
         run: |
