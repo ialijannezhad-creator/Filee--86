@@ -310,6 +310,21 @@ jobs:
 
           $ffmpeg = Get-ChildItem $expanded -Recurse -Filter 'ffmpeg.exe' | Select-Object -First 1
           if (-not $ffmpeg) { throw 'The Filee-installed x86 FFmpeg executable was not found.' }
+
+          # ExifTool x86: install through Filee, then write/read a real JPEG metadata tag.
+          $exifArchive = Get-ChildItem $cache -Filter 'exiftool-*_32.zip' | Select-Object -First 1
+          if (-not $exifArchive) { throw 'The pinned x86 ExifTool archive is missing from the cache.' }
+          & $cli engines install exiftool --from $exifArchive.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 ExifTool engine.' }
+          $exifTool = Get-ChildItem $expanded -Recurse -Filter 'exiftool.exe' | Select-Object -First 1
+          if (-not $exifTool) { throw 'The Filee-installed x86 ExifTool executable was not found.' }
+          $jpeg = Join-Path $env:RUNNER_TEMP 'filee-x86-exiftool.jpg'
+          & $ffmpeg.FullName -hide_banner -loglevel error -f lavfi -i 'color=c=red:s=64x64:d=1' -frames:v 1 -q:v 2 -y $jpeg
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $jpeg)) { throw 'FFmpeg could not generate the ExifTool test image.' }
+          & $exifTool.FullName -overwrite_original '-Artist=FileeX86Test' $jpeg
+          if ($LASTEXITCODE -ne 0) { throw 'ExifTool x86 could not write JPEG metadata.' }
+          $artist = (& $exifTool.FullName -s3 -Artist $jpeg | Out-String).Trim()
+          if ($artist -ne 'FileeX86Test') { throw "ExifTool x86 metadata round-trip failed: '$artist'." }
           $wav = Join-Path $env:RUNNER_TEMP 'filee-x86-whisper-tone.wav'
           & $ffmpeg.FullName -hide_banner -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -ar 16000 -ac 1 -c:a pcm_s16le $wav
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path $wav)) { throw 'FFmpeg could not generate the Whisper test audio.' }
