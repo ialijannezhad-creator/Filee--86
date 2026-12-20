@@ -9,7 +9,7 @@ namespace Filee.Engines.Infrastructure;
 
 /// <summary>One download from engines.json.</summary>
 /// <param name="Kind">
-/// Archive format: zip, tar.gz, tar.xz, dmg, msi, oxt, conda or nsis.
+/// Archive format: zip, tar.gz, tar.xz, dmg, msi, oxt, conda, nsis or 7z-sfx.
 /// </param>
 /// <param name="Size">Download size in bytes.</param>
 public sealed record EngineComponent(string Id, string Version, string Url, string Sha256, long Size, string Kind);
@@ -60,7 +60,7 @@ public static class EngineDownloads
     [
         new("libreoffice", OperatingSystem.IsWindows() && architecture == Architecture.X86 ? ["libreoffice"] : OperatingSystem.IsWindows() ? ["libreoffice", "h2orestart", "jre"] : ["libreoffice"], 1_265_000_000, ["libreoffice"]),
         new("pandoc", ["pandoc"], 236_000_000, ["pandoc"]),
-        // Ghostscript from conda-forge plus the Microsoft C++ runtime it was built against (copied next to it).
+        // Ghostscript: the x86 vendor installer is extracted with 7-Zip; other Windows builds use conda-forge plus its C++ runtime.
         new("ghostscript", OperatingSystem.IsWindows() && architecture == Architecture.X86 ? ["ghostscript"] : OperatingSystem.IsWindows() ? ["ghostscript", "vcruntime"] : ["ghostscript"], 31_000_000, ["ghostscript"]),
         new("ffmpeg", ["ffmpeg"], 272_000_000, ["ffmpeg"]),
         new("calibre", ["calibre"], 663_000_000, ["calibre"]),
