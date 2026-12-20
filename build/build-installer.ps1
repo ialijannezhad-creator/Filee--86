@@ -175,7 +175,8 @@ try {
         $env:DOTNET_HOST_PATH = $dotnetExe
         Remove-Item Env:DOTNET_ROOT_X86 -ErrorAction SilentlyContinue
         Remove-Item Env:MSBuildRuntimeType -ErrorAction SilentlyContinue
-        Invoke-Checked 'make-setup' { & $dotnetExe run --no-cache -p:UseAppHost=false build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
+        # The native HWP build uses the x86 MSVC environment. Force the file-based packer project itself to AnyCPU so its DLL can be loaded by the x64 host process.
+        Invoke-Checked 'make-setup' { & $dotnetExe run --no-cache -p:UseAppHost=false -p:Platform=AnyCPU -p:PlatformTarget=AnyCPU build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
     }
     finally {
         $env:PATH = $previousPath
