@@ -297,6 +297,29 @@ jobs:
             throw 'The x86 Filee CLI could not convert PostScript to PDF through its installed Ghostscript engine.'
           }
 
+          # Install both x86 Whisper components and FFmpeg through Filee itself, then run a real transcription.
+          $cache = Join-Path $env:GITHUB_WORKSPACE 'build/.cache'
+          $ffmpegArchive = Get-ChildItem $cache -Filter 'ffmpeg-*.zip' | Select-Object -First 1
+          $whisperArchive = Get-ChildItem $cache -Filter 'whisper-bin-Win32.zip' | Select-Object -First 1
+          $whisperModel = Get-ChildItem $cache -Filter 'ggml-base.bin' | Select-Object -First 1
+          if (-not $ffmpegArchive -or -not $whisperArchive -or -not $whisperModel) { throw 'The pinned x86 Whisper/FFmpeg downloads are missing from the cache.' }
+          & $cli engines install ffmpeg --from $ffmpegArchive.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 FFmpeg engine.' }
+          & $cli engines install whisper --from $whisperArchive.FullName --from $whisperModel.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 Whisper engine and model.' }
+
+          $ffmpeg = Get-ChildItem $expanded -Recurse -Filter 'ffmpeg.exe' | Select-Object -First 1
+          if (-not $ffmpeg) { throw 'The Filee-installed x86 FFmpeg executable was not found.' }
+          $wav = Join-Path $env:RUNNER_TEMP 'filee-x86-whisper-tone.wav'
+          & $ffmpeg.FullName -hide_banner -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -ar 16000 -ac 1 -c:a pcm_s16le $wav
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $wav)) { throw 'FFmpeg could not generate the Whisper test audio.' }
+          $whisperOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-whisper-output'
+          New-Item -ItemType Directory -Force -Path $whisperOutput | Out-Null
+          & $cli convert $wav --to txt --output $whisperOutput
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $whisperOutput 'filee-x86-whisper-tone.txt'))) {
+            throw 'The x86 Filee CLI could not transcribe audio through Whisper.'
+          }
+
       - name: Test the x86 installer in an isolated install-update-uninstall sandbox
         shell: pwsh
         run: |
