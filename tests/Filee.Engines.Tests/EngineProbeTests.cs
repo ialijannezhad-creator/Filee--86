@@ -16,6 +16,30 @@ public class EngineProbeTests
     public void Ghostscript_executable_matches_the_process_architecture(bool windows, System.Runtime.InteropServices.Architecture architecture, string expected) =>
         Assert.Equal(expected, EngineEnvironment.GhostscriptProgramName(windows, architecture));
 
+    [Fact]
+    public void Ghostscript_folder_detection_uses_the_requested_process_architecture()
+    {
+        var temp = Directory.CreateTempSubdirectory("filee-ghostscript-probe-");
+        try
+        {
+            var root = Path.Combine(temp.FullName, "ghostscript");
+            var bin = Path.Combine(root, "bin");
+            Directory.CreateDirectory(bin);
+            File.WriteAllText(Path.Combine(bin, "gswin32c.exe"), "x86");
+
+            Assert.Equal(["gswin32c.exe"], EngineEnvironment.Programs(true,
+                System.Runtime.InteropServices.Architecture.X86)["ghostscript"]);
+            Assert.Equal(bin, EngineEnvironment.FolderWithPrograms("ghostscript", root, true,
+                System.Runtime.InteropServices.Architecture.X86));
+            Assert.Null(EngineEnvironment.FolderWithPrograms("ghostscript", root, true,
+                System.Runtime.InteropServices.Architecture.X64));
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(@"\\server\share\tools\bin", @"\\server\share")]
     [InlineData(@"\\server\share", @"\\server\share")]
