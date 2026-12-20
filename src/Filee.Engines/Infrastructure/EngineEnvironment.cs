@@ -80,13 +80,15 @@ public sealed class EngineEnvironment(string dataDirectory)
     public static bool LibreOfficeForSheets { get; set; }
 
     /// <summary>Programs required by each engine package on the current operating system.</summary>
-    public static IReadOnlyDictionary<string, string[]> OwnCopyPrograms { get; } = Programs(OperatingSystem.IsWindows());
+    public static IReadOnlyDictionary<string, string[]> OwnCopyPrograms { get; } = Programs(OperatingSystem.IsWindows(), RuntimeInformation.ProcessArchitecture);
 
-    private static IReadOnlyDictionary<string, string[]> Programs(bool windows) => new Dictionary<string, string[]>
+    private static IReadOnlyDictionary<string, string[]> Programs(bool windows) => Programs(windows, RuntimeInformation.ProcessArchitecture);
+
+    internal static IReadOnlyDictionary<string, string[]> Programs(bool windows, Architecture architecture) => new Dictionary<string, string[]>
     {
         ["libreoffice"] = [windows ? "soffice.exe" : "soffice"],
         ["pandoc"] = [windows ? "pandoc.exe" : "pandoc"],
-        ["ghostscript"] = [GhostscriptProgramName(windows, RuntimeInformation.ProcessArchitecture)],
+        ["ghostscript"] = [GhostscriptProgramName(windows, architecture)],
         ["ffmpeg"] = windows ? ["ffmpeg.exe", "ffprobe.exe"] : ["ffmpeg", "ffprobe"],
         ["calibre"] = [windows ? "ebook-convert.exe" : "ebook-convert"],
         ["weasyprint"] = [windows ? "weasyprint.exe" : "weasyprint"],
@@ -123,9 +125,12 @@ public sealed class EngineEnvironment(string dataDirectory)
     public static string? FolderWithPrograms(string id, string path) =>
         FolderWithPrograms(id, path, OperatingSystem.IsWindows());
 
-    internal static string? FolderWithPrograms(string id, string path, bool windows)
+    internal static string? FolderWithPrograms(string id, string path, bool windows) =>
+        FolderWithPrograms(id, path, windows, RuntimeInformation.ProcessArchitecture);
+
+    internal static string? FolderWithPrograms(string id, string path, bool windows, Architecture architecture)
     {
-        if (string.IsNullOrWhiteSpace(path) || !Programs(windows).TryGetValue(id, out var programs))
+        if (string.IsNullOrWhiteSpace(path) || !Programs(windows, architecture).TryGetValue(id, out var programs))
             return null;
         var start = File.Exists(path) ? Path.GetDirectoryName(path) : Directory.Exists(path) ? path : null;
         if (start is null)
