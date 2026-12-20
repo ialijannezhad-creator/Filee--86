@@ -94,6 +94,26 @@ jobs:
           & $exe.FullName --version
           if ($LASTEXITCODE -ne 0) { throw "Tesseract failed to start (exit code $LASTEXITCODE)." }
 
+      - name: Verify the 32-bit calibre ebook engine
+        shell: pwsh
+        run: |
+          $engines = Join-Path $env:RUNNER_TEMP 'filee-x86-engines'
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only calibre -Destination $engines
+          $exe = Join-Path $engines 'calibre/ebook-convert.exe'
+          if (-not (Test-Path $exe)) { throw 'The x86 calibre ebook-convert executable was not extracted.' }
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'calibre is not a PE executable.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'calibre is not a 32-bit x86 executable.' }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "calibre failed to start (exit code $LASTEXITCODE)." }
+
+          $input = Join-Path $env:RUNNER_TEMP 'filee-ebook-smoke.txt'
+          $output = Join-Path $env:RUNNER_TEMP 'filee-ebook-smoke.epub'
+          Set-Content -Path $input -Value 'Filee x86 e-book conversion smoke test.' -Encoding utf8
+          & $exe $input $output --title 'Filee x86 smoke test'
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $output)) { throw 'calibre could not convert a TXT file to EPUB.' }
+
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
