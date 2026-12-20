@@ -370,11 +370,28 @@ if ('h2orestart' -in $selected) {
     }
 }
 
-if ('vcruntime' -in $selected -or 'ghostscript' -in $selected) {
+if ('vcruntime' -in $selected -or ('ghostscript' -in $selected -and $Runtime -ne 'win-x86')) {
     Expand-Conda (Get-Engine 'vcruntime') (Join-Path $Destination 'vcruntime')
 }
 
-if ('ghostscript' -in $selected) {
+if ('ghostscript' -in $selected -and $Runtime -eq 'win-x86') {
+    # The official x86 installer is a self-extracting archive. Extract its files with 7-Zip; never run it.
+    $sevenZip = Join-Path $Destination '7zip\\7z.exe'
+    if (-not (Test-Path $sevenZip)) { throw 'The x86 Ghostscript installer is unpacked with engines/7zip: use -Only 7zip,ghostscript.' }
+    $target = Join-Path $Destination 'ghostscript'
+    Reset-Folder $target
+    & $sevenZip x -y "-o$target" (Get-Engine 'ghostscript') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "7-Zip could not unpack the 32-bit Ghostscript installer (exit code $LASTEXITCODE)." }
+    $exe = Get-ChildItem $target -Recurse -Filter 'gswin32c.exe' | Select-Object -First 1
+    if (-not $exe) { throw 'gswin32c.exe not found in the 32-bit Ghostscript installer.' }
+    $versionRoot = $exe.Directory.Parent.FullName
+    if ($versionRoot -ne $target) {
+        Get-ChildItem $versionRoot -Force | Move-Item -Destination $target
+        Remove-Item $versionRoot -Recurse -Force
+    }
+    if (-not (Test-Path (Join-Path $target 'bin\\gswin32c.exe'))) { throw 'Ghostscript x86 bin/gswin32c.exe not found after extraction.' }
+}
+elseif ('ghostscript' -in $selected) {
     $target = Join-Path $Destination 'ghostscript'
     Expand-Conda (Get-Engine 'ghostscript') $target
     if (-not (Test-Path (Join-Path $target 'gswin64c.exe'))) { throw 'gswin64c.exe not found in the Ghostscript package.' }
