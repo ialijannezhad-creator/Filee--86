@@ -37,7 +37,7 @@ to upstream `main`.
 | Pandoc | Not yet Filee-managed on x86 | The official i386 build is old; it must not be presented as equivalent to the current Pandoc route without compatibility testing |
 | WeasyPrint | Not yet Filee-managed on x86 | Current self-contained Windows package is not verified for x86 |
 | Upscayl image upscaler | Not yet supported by a verified x86 package | Current pinned Windows binary is not an x86 build; do not expose it as available without a compatible binary |
-| rhwp HWP engine | No verified x86 build | The built-in HWP/HWPX readers/writers and LibreOffice routes remain; exact route parity still needs testing |
+| rhwp HWP engine | x86 cross-build added; CI verification pending | Pinned Rust source is cross-compiled for i686; the x86 app will test HWPX-to-PDF through rhwp |
 
 ## Built-in conversion families
 
