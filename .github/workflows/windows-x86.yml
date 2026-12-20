@@ -245,6 +245,23 @@ jobs:
           & (Join-Path $expanded 'filee-cli.exe') version
           if ($LASTEXITCODE -ne 0) { throw "The x86 CLI failed its version smoke test (exit code $LASTEXITCODE)." }
 
+          $cli = Join-Path $expanded 'filee-cli.exe'
+          $rhwp = Join-Path $expanded 'engines/rhwp/rhwp.exe'
+          $unhwp = Join-Path $expanded 'unhwp.dll'
+          Assert-X86Pe $rhwp
+          Assert-X86Pe $unhwp
+          & $rhwp --version
+          if ($LASTEXITCODE -ne 0) { throw 'The bundled x86 rhwp engine failed to start.' }
+
+          # HWPX -> TXT is provided by Unhwp; this loads the bundled x86 native DLL inside the x86 CLI process.
+          $hwpx = Join-Path $env:GITHUB_WORKSPACE 'src/Filee.Engines/Hwp/Hwpx/blank.hwpx'
+          $unhwpOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-unhwp-output'
+          New-Item -ItemType Directory -Force -Path $unhwpOutput | Out-Null
+          & $cli convert $hwpx --to txt --output $unhwpOutput
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $unhwpOutput 'blank.txt'))) {
+            throw 'The x86 Filee CLI could not load Unhwp and convert HWPX to TXT.'
+          }
+
           # Exercise the app's own 7z-sfx EngineInstaller path, then convert through the installed x86 engine.
           $cli = Join-Path $expanded 'filee-cli.exe'
           $ghostscriptInstaller = Join-Path $env:GITHUB_WORKSPACE 'build/.cache/gs10081w32.exe'
