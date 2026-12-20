@@ -164,6 +164,19 @@ jobs:
           & $exe $input $output --title 'Filee x86 smoke test'
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path $output)) { throw 'calibre could not convert a TXT file to EPUB.' }
 
+      - name: Verify the 32-bit LibreOffice engine
+        shell: pwsh
+        run: |
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only libreoffice -Destination engines
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'engines/libreoffice/program/soffice.exe'
+          if (-not (Test-Path $exe)) { throw 'The x86 LibreOffice executable was not extracted.' }
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'LibreOffice is not a PE executable.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'LibreOffice is not a 32-bit x86 executable.' }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "LibreOffice failed to start (exit code $LASTEXITCODE)." }
+
       - name: Verify the 32-bit Whisper transcription engine
         shell: pwsh
         run: |
