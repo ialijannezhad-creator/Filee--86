@@ -69,22 +69,29 @@ public sealed class EngineInstallerTests : IDisposable
     [Fact]
     public void Ghostscript_x86_installer_root_is_flattened_without_losing_resources()
     {
-        using var temp = new TempFolder();
-        var staging = temp.Sub("staging");
-        var version = Path.Combine(staging, "gs10.08.1");
-        Directory.CreateDirectory(Path.Combine(version, "bin"));
-        Directory.CreateDirectory(Path.Combine(version, "lib"));
-        Directory.CreateDirectory(Path.Combine(version, "Resource"));
-        File.WriteAllText(Path.Combine(version, "bin", "gswin32c.exe"), "binary");
-        File.WriteAllText(Path.Combine(version, "lib", "gs_init.ps"), "init");
-        File.WriteAllText(Path.Combine(version, "Resource", "Fontmap"), "fonts");
+        var temp = Directory.CreateTempSubdirectory("filee-ghostscript-");
+        try
+        {
+            var staging = Path.Combine(temp.FullName, "staging");
+            var version = Path.Combine(staging, "gs10.08.1");
+            Directory.CreateDirectory(Path.Combine(version, "bin"));
+            Directory.CreateDirectory(Path.Combine(version, "lib"));
+            Directory.CreateDirectory(Path.Combine(version, "Resource"));
+            File.WriteAllText(Path.Combine(version, "bin", "gswin32c.exe"), "binary");
+            File.WriteAllText(Path.Combine(version, "lib", "gs_init.ps"), "init");
+            File.WriteAllText(Path.Combine(version, "Resource", "Fontmap"), "fonts");
 
-        EngineInstaller.FlattenGhostscriptRoot(staging);
+            EngineInstaller.FlattenGhostscriptRoot(staging);
 
-        Assert.True(File.Exists(Path.Combine(staging, "bin", "gswin32c.exe")));
-        Assert.True(File.Exists(Path.Combine(staging, "lib", "gs_init.ps")));
-        Assert.True(File.Exists(Path.Combine(staging, "Resource", "Fontmap")));
-        Assert.False(Directory.Exists(version));
+            Assert.True(File.Exists(Path.Combine(staging, "bin", "gswin32c.exe")));
+            Assert.True(File.Exists(Path.Combine(staging, "lib", "gs_init.ps")));
+            Assert.True(File.Exists(Path.Combine(staging, "Resource", "Fontmap")));
+            Assert.False(Directory.Exists(version));
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
     }
 
     [Fact]
