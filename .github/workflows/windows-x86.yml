@@ -200,8 +200,9 @@ jobs:
         shell: pwsh
         run: |
           $work = Join-Path $env:RUNNER_TEMP 'filee-native-x86-work'
-          python build/build-native.py rhwp --target i686-pc-windows-msvc --output "$env:RUNNER_TEMP/native-x86/rhwp" --work $work
-          python build/build-native.py unhwp --target i686-pc-windows-msvc --output "$env:RUNNER_TEMP/native-x86/unhwp" --work $work
+          $native = Join-Path $env:GITHUB_WORKSPACE 'build/.cache/win-x86-native'
+          python build/build-native.py rhwp --target i686-pc-windows-msvc --output (Join-Path $native 'rhwp') --work $work
+          python build/build-native.py unhwp --target i686-pc-windows-msvc --output (Join-Path $native 'unhwp') --work $work
 
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
