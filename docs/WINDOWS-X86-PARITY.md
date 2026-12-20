@@ -33,7 +33,7 @@ to upstream `main`.
 | Tesseract OCR | Verified x86 | Pinned 5.3.0 Win32 installer; real OCR integration tests passed |
 | calibre | Verified x86 | Pinned 5.44.0; TXT-to-EPUB smoke conversion passed |
 | Whisper | Added; CI verification pending | Pinned Win32 build b4938 and the existing base model; CI checks PE architecture and CLI startup |
-| Ghostscript | Verified x86 | Pinned official 10.08.1 Win32 installer; CI extracted it without running the vendor installer, verified PE32 and completed a real PostScript-to-PDF conversion |
+| Ghostscript | Native x86 binary verified; app integration pending | Pinned official 10.08.1 Win32 installer; CI verified PE32 and a real PostScript-to-PDF conversion. A further CI test now exercises Filee's own engine installer and converter path |
 | Pandoc | Not yet Filee-managed on x86 | The official i386 build is old; it must not be presented as equivalent to the current Pandoc route without compatibility testing |
 | WeasyPrint | Not yet Filee-managed on x86 | Current self-contained Windows package is not verified for x86 |
 | Upscayl image upscaler | Not yet supported by a verified x86 package | Current pinned Windows binary is not an x86 build; do not expose it as available without a compatible binary |
