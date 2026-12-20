@@ -1,0 +1,63 @@
+# Windows x86 port: feature and UI parity audit
+
+This document tracks the 32-bit Windows port against the upstream Filee source on `main`.
+A successful x86 compile is not treated as proof that a feature works: each external engine must be a real x86
+binary, and conversion routes need integration tests on a Windows x86 process.
+
+## User interface and application shell
+
+| Area | Current status | Evidence / next check |
+|---|---|---|
+| Avalonia pages, windows, view models, styles, controls and assets | Inherited unchanged from upstream | CI compares the UI source directories with `main`; x86 publish must keep passing |
+| App startup and native UI libraries | x86 publish and PE architecture check passed | Still needs a real launch on 32-bit Windows 10 |
+| Installer / uninstaller OS gate | Fixed to accept Windows x86, x64 and ARM64 from the minimum supported Windows build | Unit tests cover x86, x64, ARM64 and unsupported ARM |
+| Classic Explorer context-menu integration | Existing registry-based integration remains in the shared Windows platform code | Needs a manual test on Windows 10 x86 |
+| Windows 11 top-level Explorer menu | Not applicable to the target Windows 10 x86 system; the modern menu starts with Windows 11 | The x86 build omits the native shell extension |
+| Updater | x86 runtime naming and release asset handling were adapted | Needs an end-to-end update test from an installed x86 build |
+
+## Optional external engines
+
+| Engine | x86 status | Current evidence / limitation |
+|---|---|---|
+| 7-Zip | Verified x86 | Pinned 26.06 MSI; used for archive routes and unpacking NSIS engines |
+| LibreOffice | Verified x86 | Pinned 26.2.7 x86 MSI; HWP extension and Java are not bundled in the x86 package |
+| ExifTool | Verified x86 | Pinned 13.68 32-bit archive |
+| FFmpeg / ffprobe | Verified x86 | Pinned Win32 build; PE architecture and startup checked |
+| Tesseract OCR | Verified x86 | Pinned 5.3.0 Win32 installer; real OCR integration tests passed |
+| calibre | Verified x86 | Pinned 5.44.0; TXT-to-EPUB smoke conversion passed |
+| Whisper | Added; CI verification pending | Pinned Win32 build b4938 and the existing base model; CI checks PE architecture and CLI startup |
+| Ghostscript | Not yet Filee-managed on x86 | Converter now selects `gswin32c.exe`, but the x86 engine download/install path still needs implementation and conversion tests |
+| Pandoc | Not yet Filee-managed on x86 | The official i386 build is old; it must not be presented as equivalent to the current Pandoc route without compatibility testing |
+| WeasyPrint | Not yet Filee-managed on x86 | Current self-contained Windows package is not verified for x86 |
+| Upscayl image upscaler | Not yet supported by a verified x86 package | Current pinned Windows binary is not an x86 build; do not expose it as available without a compatible binary |
+| rhwp HWP engine | No verified x86 build | The built-in HWP/HWPX readers/writers and LibreOffice routes remain; exact route parity still needs testing |
+
+## Built-in conversion families
+
+The x86 target uses the same managed Filee.Core and Filee.Engines source as upstream. The app's advertised format
+catalog therefore remains present; this does **not** mean every route is already verified on x86. Native dependencies,
+Windows-only codecs, optional engines and format-specific edge cases can still affect individual routes.
+
+The audit must cover at least these families from the upstream format catalog:
+
+- Images, camera RAW, layered images, vector graphics and PDF.
+- Documents, spreadsheets, presentations and HWP/HWPX.
+- Text, markup, e-books and comics.
+- Video, audio, subtitles and OCR.
+- Archives, CAD, fonts, structured data and 3D models.
+- Geospatial data, G-code, palettes, MIDI and specialist formats.
+
+For every advertised route, record whether it is built-in, requires a verified x86 engine, requires a user's own compatible
+engine, or is unavailable on x86. Do not count a visible menu item as a working conversion.
+
+## Validation gates
+
+1. Restore and build the `win-x86` RID.
+2. Run the managed test suite.
+3. Verify each bundled/downloaded native executable has PE machine `0x014C` and starts.
+4. Run real conversion tests for each external engine, not just `--version`.
+5. Launch the x86 app and installer on an actual Windows 10 32-bit environment.
+6. Exercise classic Explorer integration, settings, presets, watch folders, update flow and CLI.
+7. Compare the full set of advertised format routes against actual successful conversions.
+
+**Port status: in progress.** The current installer/portable artifact is a verified x86 build, not a feature-complete parity release.
