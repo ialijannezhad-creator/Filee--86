@@ -274,6 +274,14 @@ if ('pandoc' -in $selected) {
     if (-not (Test-Path (Join-Path $Destination 'pandoc\pandoc.exe'))) { throw 'pandoc.exe not found in the archive.' }
 }
 
+if ('whisper' -in $selected) {
+    $zip = Get-Engine 'whisper'
+    Expand-Flat $zip (Join-Path $Destination 'whisper')
+    if (-not (Test-Path (Join-Path $Destination 'whisper\\whisper-cli.exe'))) {
+        throw 'whisper-cli.exe not found in the 32-bit Whisper archive.'
+    }
+}
+
 if ('7zip' -in $selected) {
     # The official MSI unpacked with an administrative install (files only, no system changes). Only the console
     # program is kept: 7z.exe + 7z.dll (all formats, incl. RAR), the license and the readme; not the GUI or help.
