@@ -709,6 +709,16 @@ public sealed class EngineInstaller
                     File.Copy(file, Path.Combine(staging, modelFileName));
                     Replace(component.Id, staging);
                     break;
+                case "7z-sfx":
+                    // A vendor's self-extracting Windows installer (Ghostscript on x86): extract files only,
+                    // never run the installer or write machine-wide registry state.
+                    var sfxSevenZip = Archives.SevenZip.Locate()
+                                      ?? throw new InvalidOperationException($"{component.Id} needs Filee's 7-Zip, which is missing.");
+                    Directory.CreateDirectory(staging);
+                    await sfxSevenZip.ExtractAsync(file, staging, [], _root, cancellationToken);
+                    FlattenGhostscriptRoot(staging);
+                    Replace(component.Id, staging);
+                    break;
                 case "nsis":
                     var sevenZip = Archives.SevenZip.Locate()
                                    ?? throw new InvalidOperationException($"{component.Id} needs Filee's 7-Zip, which is missing.");
@@ -730,6 +740,32 @@ public sealed class EngineInstaller
             }
             File.WriteAllText(Path.Combine(FolderOf(component.Id), MarkerName), component.Sha256);
         });
+
+    /// <summary>
+    /// Flattens the versioned folder from the official 32-bit Ghostscript installer so the engine's bin/, lib/ and
+    /// Resource/ directories are siblings under engines/ghostscript.
+    /// </summary>
+    internal static void FlattenGhostscriptRoot(string staging)
+    {
+        var executable = Directory.GetFiles(staging, "gswin32c.exe", SearchOption.AllDirectories).FirstOrDefault()
+                         ?? throw new InvalidDataException("gswin32c.exe was not found in the 32-bit Ghostscript installer.");
+        var bin = new DirectoryInfo(Path.GetDirectoryName(executable)!);
+        var root = bin.Parent ?? throw new InvalidDataException("The Ghostscript bin folder has no parent.");
+        if (string.Equals(root.FullName, Path.GetFullPath(staging), StringComparison.OrdinalIgnoreCase))
+            return;
+
+        foreach (var entry in Directory.GetFileSystemEntries(root.FullName))
+        {
+            var destination = Path.Combine(staging, Path.GetFileName(entry));
+            if (Directory.Exists(entry))
+                Directory.Move(entry, destination);
+            else
+                File.Move(entry, destination);
+        }
+        root.Delete();
+        if (!File.Exists(Path.Combine(staging, "bin", "gswin32c.exe")))
+            throw new InvalidDataException("The Ghostscript x86 executable could not be placed in its bin folder.");
+    }
 
     internal static async Task UnpackTarAsync(string file, string target, string kind, CancellationToken cancellationToken)
     {
