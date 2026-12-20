@@ -357,10 +357,10 @@ jobs:
           }
 
           # Tesseract x86: install through Filee, generate a text image, and verify OCR content.
-          $tesseractInstaller = Get-ChildItem $cache -Filter 'tesseract-ocr-w32-setup-*.exe' | Select-Object -First 1
-          if (-not $tesseractInstaller) { throw 'The pinned 32-bit Tesseract installer is missing from the cache.' }
-          & $cli engines install tesseract --from $tesseractInstaller.FullName
-          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 Tesseract engine.' }
+          # Let Filee download the pinned x86 package itself. The manifest's size is an estimate,
+          # so --from cannot safely identify this NSIS installer by its exact byte count.
+          & $cli engines install tesseract
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not download and install the x86 Tesseract engine.' }
 
           Add-Type -AssemblyName System.Drawing
           $image = Join-Path $env:RUNNER_TEMP 'filee-x86-tesseract.png'
