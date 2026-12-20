@@ -387,11 +387,10 @@ jobs:
           $recognized = Get-Content (Join-Path $textOutput 'filee-x86-tesseract_searchable.txt') -Raw
           if ($recognized -notmatch 'Filee reads scanned pages') { throw "Tesseract x86 OCR returned unexpected text: $recognized" }
 
-          # Calibre MSI: install through Filee, then exercise the app's TXT -> EPUB route.
-          $calibreMsi = Get-ChildItem $cache -Filter 'calibre-5.44.0.msi' | Select-Object -First 1
-          if (-not $calibreMsi) { throw 'The pinned x86 Calibre MSI is missing from the cache.' }
-          & $cli engines install calibre --from $calibreMsi.FullName
-          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 Calibre engine.' }
+          # Calibre x86: use Filee's normal pinned downloader. The manifest's MSI size is approximate,
+          # so --from cannot reliably match this installer by exact byte count.
+          & $cli engines install calibre
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not download and install the x86 Calibre engine.' }
           $ebookInput = Join-Path $env:RUNNER_TEMP 'filee-x86-calibre.txt'
           Set-Content -Path $ebookInput -Value 'Filee x86 Calibre application integration test.' -Encoding utf8
           $ebookOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-calibre-output'
