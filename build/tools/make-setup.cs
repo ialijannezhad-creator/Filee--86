@@ -36,14 +36,19 @@ if (!File.Exists(Path.Combine(app, "Filee.exe")))
 // LibreOffice and come with it, so they have no folder of their own.
 var marker = (string?)typeof(EngineInstaller).GetField("MarkerName", BindingFlags.NonPublic | BindingFlags.Static)?.GetRawConstantValue()
              ?? throw new InvalidOperationException("EngineInstaller.MarkerName not found");
+// The setup builder usually runs as x64 even when it is packing an x86 installer. Resolve the component
+// manifest from the target RID, not the build host's process architecture, or x86-only engines disappear (or
+// accidentally inherit x64 download metadata) in the first-run engine choices.
+var componentRuntime = runtime == "win-arm64" && Environment.OSVersion.Version.Build >= 22000 ? "win-x64" : runtime;
+var components = EngineDownloads.ComponentsForRuntime(componentRuntime);
 var engines = EngineDownloads.PackagesFor(runtime switch { "win-arm64" => Architecture.Arm64, "win-x86" => Architecture.X86, _ => Architecture.X64 })
-    .Where(EngineDownloads.CanDownload)
+    .Where(p => EngineDownloads.CanDownload(p, components))
     .Select(p => new EngineOffer(
         p.Id,
-        p.Components.Where(c => EngineDownloads.Components[c].Kind != "oxt").ToList(),
-        EngineDownloads.DownloadSize(p),
+        p.Components.Where(c => components[c].Kind != "oxt").ToList(),
+        EngineDownloads.DownloadSize(p, components),
         p.InstalledSize,
-        EngineDownloads.IsSuggested(p)))
+        EngineDownloads.IsSuggested(p, components)))
     .ToList();
 
 var watch = Stopwatch.StartNew();
