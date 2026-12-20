@@ -23,6 +23,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Verify the original Filee UI is preserved
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          git diff --exit-code FETCH_HEAD HEAD -- src/Filee.App/App.axaml src/Filee.App/Views src/Filee.App/ViewModels src/Filee.App/Styles src/Filee.App/Controls src/Filee.App/Assets
+          if ($LASTEXITCODE -ne 0) { throw 'The x86 branch changed original UI files; review UI parity before continuing.' }
+
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
