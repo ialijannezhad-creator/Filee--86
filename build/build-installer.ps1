@@ -162,16 +162,28 @@ try {
     $previousPath = $env:PATH
     $previousDotnetRoot = $env:DOTNET_ROOT
     $previousDotnetRootX64 = $env:DOTNET_ROOT_X64
+    $previousDotnetRootX86 = $env:DOTNET_ROOT_X86
+    $previousDotnetHostPath = $env:DOTNET_HOST_PATH
+    $previousMSBuildRuntimeType = $env:MSBuildRuntimeType
     try {
         $env:PATH = "$dotnetDirectory;$previousPath"
         $env:DOTNET_ROOT = $dotnetDirectory
         $env:DOTNET_ROOT_X64 = $dotnetDirectory
-        Invoke-Checked 'make-setup' { & $dotnetExe run --no-cache build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
+        # MSVC's x86 environment may export an x86 DOTNET_HOST_PATH / DOTNET_ROOT_X86.
+        # The packer is a host tool and must execute with the runner's x64 .NET host,
+        # independently of the x86 target payload being assembled.
+        $env:DOTNET_HOST_PATH = $dotnetExe
+        Remove-Item Env:DOTNET_ROOT_X86 -ErrorAction SilentlyContinue
+        Remove-Item Env:MSBuildRuntimeType -ErrorAction SilentlyContinue
+        Invoke-Checked 'make-setup' { & $dotnetExe run --no-cache -p:UseAppHost=false build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
     }
     finally {
         $env:PATH = $previousPath
         if ($null -eq $previousDotnetRoot) { Remove-Item Env:DOTNET_ROOT -ErrorAction SilentlyContinue } else { $env:DOTNET_ROOT = $previousDotnetRoot }
         if ($null -eq $previousDotnetRootX64) { Remove-Item Env:DOTNET_ROOT_X64 -ErrorAction SilentlyContinue } else { $env:DOTNET_ROOT_X64 = $previousDotnetRootX64 }
+        if ($null -eq $previousDotnetRootX86) { Remove-Item Env:DOTNET_ROOT_X86 -ErrorAction SilentlyContinue } else { $env:DOTNET_ROOT_X86 = $previousDotnetRootX86 }
+        if ($null -eq $previousDotnetHostPath) { Remove-Item Env:DOTNET_HOST_PATH -ErrorAction SilentlyContinue } else { $env:DOTNET_HOST_PATH = $previousDotnetHostPath }
+        if ($null -eq $previousMSBuildRuntimeType) { Remove-Item Env:MSBuildRuntimeType -ErrorAction SilentlyContinue } else { $env:MSBuildRuntimeType = $previousMSBuildRuntimeType }
     }
 }
 finally {
