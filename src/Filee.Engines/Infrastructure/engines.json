@@ -386,6 +386,13 @@
           "sha256": "60ED5BC3DD14EEA856493D334349B405782DDCAF0028D4B5DF4088345FBA2EFE",
           "size": 147951465,
           "kind": "model"
+        },
+        "ghostscript": {
+          "version": "10.08.1",
+          "url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10081/gs10081w32.exe",
+          "sha256": "98cab662294b1983b5dfc53bbceabe96d0ee4058dbbe30f035197ac20fdc1e52",
+          "size": 53142584,
+          "kind": "7z-sfx"
         }
       }
     }
