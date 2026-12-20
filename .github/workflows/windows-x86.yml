@@ -42,6 +42,19 @@ jobs:
         shell: pwsh
         run: ./build/fetch-engines.ps1 -Runtime win-x64 -Only rhwp,7zip
 
+      - name: Verify the 32-bit Ghostscript engine
+        shell: pwsh
+        run: |
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only ghostscript -Destination engines
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'engines/ghostscript/bin/gswin32c.exe'
+          if (-not (Test-Path $exe)) { throw 'The x86 Ghostscript executable was not extracted.' }
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'Ghostscript is not a PE executable.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'Ghostscript is not a 32-bit x86 executable.' }
+          & $exe -version
+          if ($LASTEXITCODE -ne 0) { throw "Ghostscript failed to start (exit code $LASTEXITCODE)." }
+
       - name: Verify the 32-bit ExifTool engine
         shell: pwsh
         run: |
