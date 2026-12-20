@@ -65,6 +65,35 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "$name failed to start (exit code $LASTEXITCODE)." }
           }
 
+      - name: Verify the 32-bit Tesseract OCR engine
+        shell: pwsh
+        run: |
+          $url = 'https://digi.bib.uni-mannheim.de/tesseract/tesseract-ocr-w32-setup-v5.3.0.20221214.exe'
+          $installer = Join-Path $env:RUNNER_TEMP 'tesseract-x86-setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash
+          if ($hash -ne '7683DF36C38B2173A36E581A47F2143D342385B7C791DB9B207C825152AD046E') {
+            throw "Tesseract installer checksum mismatch: $hash"
+          }
+
+          $engines = Join-Path $env:RUNNER_TEMP 'filee-x86-engines'
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only 7zip -Destination $engines
+          $sevenZip = Join-Path $engines '7zip/7z.exe'
+          $extract = Join-Path $env:RUNNER_TEMP 'tesseract-x86-extracted'
+          Remove-Item $extract -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $extract | Out-Null
+          & $sevenZip x -y "-o$extract" $installer
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip could not extract the Tesseract installer (exit code $LASTEXITCODE)." }
+
+          $exe = Get-ChildItem $extract -Recurse -Filter 'tesseract.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'Tesseract executable was not found in the x86 installer.' }
+          $bytes = [System.IO.File]::ReadAllBytes($exe.FullName)
+          if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'Tesseract is not a PE executable.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'Tesseract is not a 32-bit x86 executable.' }
+          & $exe.FullName --version
+          if ($LASTEXITCODE -ne 0) { throw "Tesseract failed to start (exit code $LASTEXITCODE)." }
+
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
