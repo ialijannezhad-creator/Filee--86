@@ -282,6 +282,13 @@ if ('whisper' -in $selected) {
     }
 }
 
+if ('whisper-model' -in $selected) {
+    $model = Get-Engine 'whisper-model'
+    $target = Join-Path $Destination 'whisper-model'
+    Reset-Folder $target
+    Copy-Item -LiteralPath $model -Destination (Join-Path $target (Split-Path $model -Leaf))
+}
+
 if ('7zip' -in $selected) {
     # The official MSI unpacked with an administrative install (files only, no system changes). Only the console
     # program is kept: 7z.exe + 7z.dll (all formats, incl. RAR), the license and the readme; not the GUI or help.
