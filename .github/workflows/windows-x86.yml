@@ -331,14 +331,11 @@ jobs:
           $ffmpeg = Get-ChildItem $expanded -Recurse -Filter 'ffmpeg.exe' | Select-Object -First 1
           if (-not $ffmpeg) { throw 'The Filee-installed x86 FFmpeg executable was not found.' }
 
-          # ExifTool x86: install through Filee, then write/read a real JPEG metadata tag.
-          # SourceForge may redirect the pinned URL to a generic /download filename; identify the cached archive by its pinned SHA-256, not its filename.
-          $exifArchive = Get-ChildItem $cache -File | Where-Object {
-            (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash -eq 'A2B66C93FE7019CE695A885EACBFF8851983C9014D771CB4D3D0BEF0732378E8'
-          } | Select-Object -First 1
-          if (-not $exifArchive) { throw 'The pinned x86 ExifTool archive (SHA-256 verified) is missing from the cache.' }
-          & $cli engines install exiftool --from $exifArchive.FullName
-          if ($LASTEXITCODE -ne 0) { throw 'Filee could not install the x86 ExifTool engine.' }
+          # ExifTool x86: let Filee download its own pinned package, then write/read a real JPEG metadata tag.
+          # --from selects local files by the manifest's exact byte size; SourceForge's archive size metadata can
+          # differ from the downloaded byte count, so this integration test exercises Filee's normal verified downloader.
+          & $cli engines install exiftool
+          if ($LASTEXITCODE -ne 0) { throw 'Filee could not download and install the x86 ExifTool engine.' }
           $exifTool = Get-ChildItem $expanded -Recurse -Filter 'exiftool.exe' | Select-Object -First 1
           if (-not $exifTool) { throw 'The Filee-installed x86 ExifTool executable was not found.' }
           $jpeg = Join-Path $env:RUNNER_TEMP 'filee-x86-exiftool.jpg'
