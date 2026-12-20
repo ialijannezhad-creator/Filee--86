@@ -113,6 +113,31 @@ public sealed class EngineInstallerTests : IDisposable
     }
 
     [Fact]
+    public void X86_installer_offers_are_filtered_and_sized_from_the_x86_manifest()
+    {
+        var components = EngineDownloads.ComponentsForRuntime("win-x86");
+        var packages = EngineDownloads.PackagesFor(System.Runtime.InteropServices.Architecture.X86);
+        var available = packages.Where(package => EngineDownloads.CanDownload(package, components)).ToList();
+        var ids = available.Select(package => package.Id).ToHashSet(StringComparer.Ordinal);
+
+        Assert.Contains("ghostscript", ids);
+        Assert.Contains("whisper", ids);
+        Assert.Contains("tesseract", ids);
+        Assert.Contains("libreoffice", ids);
+        Assert.Contains("ffmpeg", ids);
+        Assert.Contains("calibre", ids);
+        Assert.Contains("exiftool", ids);
+        Assert.DoesNotContain("pandoc", ids);
+        Assert.DoesNotContain("weasyprint", ids);
+        Assert.DoesNotContain("upscayl-bin", ids);
+
+        var whisper = Assert.Single(available, package => package.Id == "whisper");
+        Assert.Equal(components["whisper"].Size + components["whisper-model"].Size,
+            EngineDownloads.DownloadSize(whisper, components));
+        Assert.False(EngineDownloads.IsSuggested(whisper, components));
+    }
+
+    [Fact]
     public void Windows_x86_has_a_pinned_32_bit_Whisper_engine_and_model()
     {
         var components = EngineDownloads.ComponentsForRuntime("win-x86");
