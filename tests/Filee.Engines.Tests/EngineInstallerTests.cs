@@ -82,6 +82,18 @@ public sealed class EngineInstallerTests : IDisposable
             package => package.Id == "tesseract" && package.Components.Contains("tesseract") && package.ConverterIds.Contains("tesseract"));
     }
 
+    [Fact]
+    public void Windows_x86_has_a_pinned_32_bit_calibre_ebook_engine()
+    {
+        var calibre = EngineDownloads.ComponentsForRuntime("win-x86")["calibre"];
+        Assert.Equal("5.44.0", calibre.Version);
+        Assert.Equal("https://download.calibre-ebook.com/5.44.0/calibre-5.44.0.msi", calibre.Url);
+        Assert.Equal("21903563B5BB5817EE33F3A3EA6B0F3B71C3EAC1793069F89674D70A99F0F080", calibre.Sha256);
+        Assert.Equal("msi", calibre.Kind);
+        Assert.Contains(EngineDownloads.PackagesFor(System.Runtime.InteropServices.Architecture.X86),
+            package => package.Id == "calibre" && package.Components.Contains("calibre") && package.ConverterIds.Contains("calibre"));
+    }
+
     /// <summary>Serves byte arrays by URL; a string value is a redirect target.</summary>
     private sealed class FakeServer(Dictionary<string, object> content) : HttpMessageHandler
     {
