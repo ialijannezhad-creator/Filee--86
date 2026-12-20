@@ -350,9 +350,10 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path $wav)) { throw 'FFmpeg could not generate the Whisper test audio.' }
           $whisperOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-whisper-output'
           New-Item -ItemType Directory -Force -Path $whisperOutput | Out-Null
-          & $cli convert $wav --to txt --output $whisperOutput
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $whisperOutput 'filee-x86-whisper-tone.txt'))) {
-            throw 'The x86 Filee CLI could not transcribe audio through Whisper.'
+          # Whisper is an opt-in caption route: use Filee's built-in caption-video preset rather than a plain format conversion.
+          & $cli convert $wav --preset caption-video --output $whisperOutput
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $whisperOutput 'filee-x86-whisper-tone.srt'))) {
+            throw 'The x86 Filee CLI could not transcribe audio through the caption-video preset and Whisper.'
           }
 
           # Tesseract x86: install through Filee, generate a text image, and verify OCR content.
