@@ -373,9 +373,18 @@ jobs:
           $font.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
           $ocrOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-tesseract-output'
           New-Item -ItemType Directory -Force -Path $ocrOutput | Out-Null
-          & $cli convert $image --to txt --output $ocrOutput
-          if ($LASTEXITCODE -ne 0) { throw 'The x86 Filee CLI OCR conversion failed.' }
-          $recognized = Get-Content (Join-Path $ocrOutput 'filee-x86-tesseract.txt') -Raw
+          # OCR is deliberately opt-in in Filee's route planner. Use the built-in searchable-pdf preset
+          # (Pdf.Ocr = true), then extract the resulting invisible text layer as TXT.
+          & $cli convert $image --preset searchable-pdf --output $ocrOutput
+          $searchablePdf = Join-Path $ocrOutput 'filee-x86-tesseract_searchable.pdf'
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $searchablePdf)) {
+            throw 'The x86 Filee CLI could not create a searchable PDF through the OCR-enabled preset.'
+          }
+          $textOutput = Join-Path $env:RUNNER_TEMP 'filee-x86-tesseract-text-output'
+          New-Item -ItemType Directory -Force -Path $textOutput | Out-Null
+          & $cli convert $searchablePdf --to txt --output $textOutput
+          if ($LASTEXITCODE -ne 0) { throw 'The x86 Filee CLI could not extract text from the OCR-generated searchable PDF.' }
+          $recognized = Get-Content (Join-Path $textOutput 'filee-x86-tesseract_searchable.txt') -Raw
           if ($recognized -notmatch 'Filee reads scanned pages') { throw "Tesseract x86 OCR returned unexpected text: $recognized" }
 
           # Calibre MSI: install through Filee, then exercise the app's TXT -> EPUB route.
