@@ -55,6 +55,18 @@ jobs:
           & $exe -version
           if ($LASTEXITCODE -ne 0) { throw "Ghostscript failed to start (exit code $LASTEXITCODE)." }
 
+          $input = Join-Path $env:RUNNER_TEMP 'filee-x86-ghostscript-smoke.ps'
+          $output = Join-Path $env:RUNNER_TEMP 'filee-x86-ghostscript-smoke.pdf'
+          @'
+          %!PS-Adobe-3.0
+          %%BoundingBox: 0 0 200 200
+          /Helvetica findfont 20 scalefont setfont
+          24 100 moveto (Filee x86 Ghostscript test) show
+          showpage
+          '@ | Set-Content -Path $input -Encoding ascii
+          & $exe -dBATCH -dNOPAUSE -sDEVICE=pdfwrite "-sOutputFile=$output" $input
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $output)) { throw 'Ghostscript x86 could not convert a PostScript file to PDF.' }
+
       - name: Verify the 32-bit ExifTool engine
         shell: pwsh
         run: |
