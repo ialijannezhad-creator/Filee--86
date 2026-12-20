@@ -76,10 +76,18 @@ public static class EngineDownloads
         new("exiftool", ["exiftool"], 30_000_000, ["exiftool"]),
     ];
 
-    /// <summary>Total download size of a package in bytes.</summary>
-    public static long DownloadSize(EnginePackage package) => package.Components.Sum(c => Components.GetValueOrDefault(c)?.Size ?? 0);
+    /// <summary>Total download size of a package in bytes for the running app.</summary>
+    public static long DownloadSize(EnginePackage package) => DownloadSize(package, Components);
 
-    public static bool CanDownload(EnginePackage package) => package.Components.Count > 0 && package.Components.All(Components.ContainsKey);
+    /// <summary>Total download size of a package in bytes for a specific target runtime.</summary>
+    public static long DownloadSize(EnginePackage package, IReadOnlyDictionary<string, EngineComponent> components) =>
+        package.Components.Sum(c => components.GetValueOrDefault(c)?.Size ?? 0);
+
+    public static bool CanDownload(EnginePackage package) => CanDownload(package, Components);
+
+    /// <summary>Whether every component of a package is pinned for the supplied target runtime.</summary>
+    public static bool CanDownload(EnginePackage package, IReadOnlyDictionary<string, EngineComponent> components) =>
+        package.Components.Count > 0 && package.Components.All(components.ContainsKey);
 
     /// <summary>
     /// The name a browser saves the download under ("LibreOffice_26.2.6_Win_x86-64.msi"), which Filee also saves it
@@ -152,8 +160,12 @@ public static class EngineDownloads
     /// only needed for EPS / PostScript and for scans. WeasyPrint is small too, but changes how HTML, Markdown and
     /// e-mails become PDFs, so it is the user's choice (#1403).
     /// </summary>
-    public static bool IsSuggested(EnginePackage package) =>
-        CanDownload(package) && DownloadSize(package) < SuggestLimit && package.Id is not ("ghostscript" or "tesseract" or "upscayl-bin" or "weasyprint");
+    public static bool IsSuggested(EnginePackage package) => IsSuggested(package, Components);
+
+    /// <summary>Whether a package should be preselected for a specific target runtime.</summary>
+    public static bool IsSuggested(EnginePackage package, IReadOnlyDictionary<string, EngineComponent> components) =>
+        CanDownload(package, components) && DownloadSize(package, components) < SuggestLimit
+        && package.Id is not ("ghostscript" or "tesseract" or "upscayl-bin" or "weasyprint");
 
     /// <param name="macOSVersion">The running macOS; downloads whose minimumMacOS is newer are left out. Null keeps all.</param>
     public static IReadOnlyDictionary<string, EngineComponent> ComponentsForRuntime(string runtimeIdentifier, Version? macOSVersion = null)
