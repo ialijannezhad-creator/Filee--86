@@ -345,6 +345,13 @@
           "size": 351883264,
           "kind": "msi"
         },
+        "tesseract": {
+          "version": "5.3.0.20221214",
+          "url": "https://digi.bib.uni-mannheim.de/tesseract/tesseract-ocr-w32-setup-v5.3.0.20221214.exe",
+          "sha256": "7683DF36C38B2173A36E581A47F2143D342385B7C791DB9B207C825152AD046E",
+          "size": 50000000,
+          "kind": "nsis"
+        },
         "exiftool": {
           "version": "13.68",
           "url": "https://sourceforge.net/projects/exiftool/files/exiftool-13.68_32.zip/download",
