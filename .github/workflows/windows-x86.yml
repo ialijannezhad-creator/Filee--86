@@ -128,6 +128,20 @@ jobs:
           & $exe $input $output --title 'Filee x86 smoke test'
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path $output)) { throw 'calibre could not convert a TXT file to EPUB.' }
 
+      - name: Verify the 32-bit Whisper transcription engine
+        shell: pwsh
+        run: |
+          $engines = Join-Path $env:RUNNER_TEMP 'filee-x86-engines'
+          ./build/fetch-engines.ps1 -Runtime win-x86 -Only whisper -Destination $engines
+          $exe = Join-Path $engines 'whisper/whisper-cli.exe'
+          if (-not (Test-Path $exe)) { throw 'The x86 whisper-cli executable was not extracted.' }
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'Whisper is not a PE executable.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x014C) { throw 'Whisper is not a 32-bit x86 executable.' }
+          & $exe --help
+          if ($LASTEXITCODE -ne 0) { throw "Whisper failed to start (exit code $LASTEXITCODE)." }
+
       - name: Test
         run: dotnet test Filee.slnx -c Release --no-restore --filter "FullyQualifiedName!~Filee.App.Tests"
 
