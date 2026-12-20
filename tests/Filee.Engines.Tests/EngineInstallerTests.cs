@@ -71,6 +71,26 @@ public sealed class EngineInstallerTests : IDisposable
     }
 
     [Fact]
+    public void Windows_x86_has_a_pinned_32_bit_Whisper_engine_and_model()
+    {
+        var components = EngineDownloads.ComponentsForRuntime("win-x86");
+        var whisper = components["whisper"];
+        Assert.Equal("b4938", whisper.Version);
+        Assert.Equal("https://github.com/ggml-org/whisper.cpp/releases/download/b4938/whisper-bin-Win32.zip", whisper.Url);
+        Assert.Equal("b584fac6e15aa6714cd5c17f5efd0aa2d330c29f7f508e352333719b0e5b46a5", whisper.Sha256);
+        Assert.Equal("zip", whisper.Kind);
+
+        var model = components["whisper-model"];
+        Assert.Equal("base", model.Version);
+        Assert.Equal("60ED5BC3DD14EEA856493D334349B405782DDCAF0028D4B5DF4088345FBA2EFE", model.Sha256);
+
+        Assert.Contains(EngineDownloads.PackagesFor(System.Runtime.InteropServices.Architecture.X86),
+            package => package.Id == "whisper"
+                && package.Components.SequenceEqual(["whisper", "whisper-model"])
+                && package.ConverterIds.Contains("whisper"));
+    }
+
+    [Fact]
     public void Windows_x86_has_a_pinned_32_bit_Tesseract_OCR_engine()
     {
         var tesseract = EngineDownloads.ComponentsForRuntime("win-x86")["tesseract"];
