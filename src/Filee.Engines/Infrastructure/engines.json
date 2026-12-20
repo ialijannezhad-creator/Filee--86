@@ -372,6 +372,20 @@
           "sha256": "915f04d9240f494b32b6b00f65d641acef4f62ef5861a5d1e4b560fa4e770f0f",
           "size": 156988684,
           "kind": "zip"
+        },
+        "whisper": {
+          "version": "b4938",
+          "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b4938/whisper-bin-Win32.zip",
+          "sha256": "b584fac6e15aa6714cd5c17f5efd0aa2d330c29f7f508e352333719b0e5b46a5",
+          "size": 5338026,
+          "kind": "zip"
+        },
+        "whisper-model": {
+          "version": "base",
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
+          "sha256": "60ED5BC3DD14EEA856493D334349B405782DDCAF0028D4B5DF4088345FBA2EFE",
+          "size": 147951465,
+          "kind": "model"
         }
       }
     }
