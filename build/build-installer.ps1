@@ -1,4 +1,4 @@
-<#
+<# 
 .SYNOPSIS
   Builds the Windows installer Filee-<version>-win-Setup.exe (Filee's own, src/Filee.Setup) and, with -Portable, the
   portable zip, into -OutputDir.
@@ -38,11 +38,8 @@
 #>
 [CmdletBinding()]
 param(
-    # Defaults to <Version> in Directory.Build.props.
     [string]$Version,
-    # A finished publish folder (Filee.exe, FileeExplorerMenu.dll/.msix, engines\); skips publishing.
     [string]$PublishDir,
-    # A finished Setup program (Filee.Setup.exe from an earlier run); skips publishing src/Filee.Setup.
     [string]$SetupProgram,
     [string]$OutputDir = (Join-Path $PSScriptRoot '..\Releases'),
     [switch]$Portable,
@@ -67,7 +64,6 @@ New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 $OutputDir = (Resolve-Path $OutputDir).Path
 
 if ($CheckOnly) {
-    # A stand-in app: Setup only needs files, Filee.exe among them.
     $check = Join-Path $cache 'installer-check'
     Remove-Item $check -Recurse -Force -ErrorAction SilentlyContinue
     $PublishDir = Join-Path $check 'app'
@@ -80,8 +76,6 @@ if ($CheckOnly) {
 elseif (-not $PublishDir) {
     $PublishDir = Join-Path $root "publish\$Runtime"
     Remove-Item $PublishDir -Recurse -Force -ErrorAction SilentlyContinue
-    # Unhwp's NuGet package has no ARM64 or x86 native library: build the pinned Rust sources for those targets.
-    # The modern Explorer extension is Windows 11-only and is omitted from x86.
     $native = @()
     if ($Runtime -eq 'win-x86') {
         $natives = Join-Path $cache 'win-x86-native'
@@ -102,30 +96,22 @@ elseif (-not $PublishDir) {
         dotnet publish (Join-Path $root 'src\Filee.App\Filee.App.csproj') -c Release -r $Runtime --self-contained `
             "-p:Version=$Version" "-p:PublishReadyToRun=$readyToRun" -p:FileeRelease=true @native -o $PublishDir
     }
-    # The command line, in the same folder so it shares the runtime and the engines (filee-cli.exe). Its name can't
-    # be filee.exe next to Filee.exe, so the "filee" command is cli\filee.cmd, which Setup can put on PATH.
     Invoke-Checked 'dotnet publish (cli)' {
         dotnet publish (Join-Path $root 'src\Filee.Cli\Filee.Cli.csproj') -c Release -r $Runtime --self-contained `
             "-p:Version=$Version" "-p:PublishReadyToRun=$readyToRun" -p:FileeRelease=true @native -o $PublishDir
     }
-    # Native debug symbols from NuGet packages (libSkiaSharp.pdb, libHarfBuzzSharp.pdb: ~105 MB) are useless to users.
-    # Filee.App's publish removes them, but publishing the command line into the same folder brings them back.
     Get-ChildItem $PublishDir -Filter 'lib*.pdb' | Remove-Item
     New-Item -ItemType Directory -Force -Path (Join-Path $PublishDir 'cli') | Out-Null
     Set-Content (Join-Path $PublishDir 'cli\filee.cmd') "@`"%~dp0..\filee-cli.exe`" %*" -Encoding ascii
     if ($Runtime -eq 'win-x86') {
-        # Ship the verified 32-bit HWP converter alongside the 32-bit Unhwp native library.
         $rhwpDestination = Join-Path $PublishDir 'engines\rhwp'
         New-Item -ItemType Directory -Force -Path $rhwpDestination | Out-Null
         Copy-Item -Path (Join-Path $cache 'win-x86-native\rhwp\*') -Destination $rhwpDestination -Recurse -Force
-        # The verified 32-bit 7-Zip build keeps archive extraction and archive-to-ISO support available.
         & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only 7zip -Destination (Join-Path $PublishDir 'engines')
     }
     else {
-        # Explorer is a 64-bit process on 64-bit Windows and cannot load a 32-bit shell extension.
         $architecture = $Runtime.Substring(4)
         & (Join-Path $PSScriptRoot 'build-explorer-menu.ps1') -Destination $PublishDir -Version $Version -Architecture $architecture
-        # Only the small rhwp and 7-Zip are bundled; the app downloads the others when the user picks them.
         $runtimeTo = @{}
         if ($Runtime -eq 'win-x64') { $runtimeTo = @{ RuntimeTo = $PublishDir } }
         & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only rhwp, 7zip -Destination (Join-Path $PublishDir 'engines') @runtimeTo
@@ -134,19 +120,15 @@ elseif (-not $PublishDir) {
 $PublishDir = (Resolve-Path $PublishDir).Path
 if (-not (Test-Path (Join-Path $PublishDir 'Filee.exe'))) { throw "Filee.exe is missing in $PublishDir" }
 if (-not $CheckOnly) {
-    # Without them rhwp and unhwp fail on PCs without the Visual C++ Redistributable (#248). They go into the payload
-    # and the portable zip; Setup checks again after unpacking (RuntimeCheck) on the user's PC.
     $required = if ($Runtime -eq 'win-x64') { 'vcruntime140.dll', 'engines\rhwp\msvcp140.dll', 'engines\rhwp\vcruntime140.dll' } elseif ($Runtime -eq 'win-arm64') { @('unhwp.dll') } elseif ($Runtime -eq 'win-x86') { @('unhwp.dll', 'engines\rhwp\rhwp.exe') } else { @() }
     foreach ($dll in $required) {
         if (-not (Test-Path (Join-Path $PublishDir $dll))) { throw "$dll is missing in $PublishDir (see fetch-engines.ps1)" }
     }
-    # A leftover from a run of the old installer or of Setup would make the zip an "installed" copy.
     foreach ($file in 'uninstall.exe', 'uninstall.json', 'unins000.exe') {
         if (Test-Path (Join-Path $PublishDir $file)) { throw "$file must not be in $PublishDir" }
     }
 }
 
-# Setup: one self-contained, trimmed program (src/Filee.Setup).
 if (-not $SetupProgram) {
     $setupFolder = Join-Path $cache 'setup'
     Remove-Item $setupFolder -Recurse -Force -ErrorAction SilentlyContinue
@@ -158,22 +140,23 @@ if (-not $SetupProgram) {
 }
 $SetupProgram = (Resolve-Path $SetupProgram).Path
 
-# Signed before packing: the app's files are signed inside the payload, and the Setup program's signature carries
-# over to the uninstaller (SetupPayload). Setup.exe itself is signed after the payload is appended.
 $sign = if ($CertificateThumbprint -and -not $CheckOnly) { Join-Path $PSScriptRoot 'sign-windows.ps1' }
 if ($sign) {
     & $sign -Path $PublishDir, $SetupProgram -CertificateThumbprint $CertificateThumbprint
 }
 
-# The x64 names are the ones Filee's updater looks for (-win-Setup.exe, -SHA256SUMS.txt). ARM64 and x86 have
-# architecture-specific names and checksum files.
 $prefix = if ($Runtime -eq 'win-x64') { "Filee-$Version-win" } else { "Filee-$Version-$Runtime" }
 $setupExe = Join-Path $OutputDir "$prefix-Setup.exe"
 Write-Host "pack installer $Version"
 $fast = @(if ($CheckOnly) { '--fast' })
 Push-Location $root
 try {
-    Invoke-Checked 'make-setup' { dotnet run --no-cache build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
+    # MSVC's x86 developer environment prepends the 32-bit dotnet host to PATH. The packer itself must run as
+    # a host-architecture process: otherwise it can select the x64 hostfxr from DOTNET_ROOT and fail with
+    # 0x800700C1 before the x86 payload is packed. Use the x64 host explicitly on 64-bit Windows.
+    $dotnetExe = if ($env:ProgramW6432) { Join-Path $env:ProgramW6432 'dotnet\dotnet.exe' } else { (Get-Command dotnet).Source }
+    if (-not (Test-Path $dotnetExe)) { throw "The .NET host was not found: $dotnetExe" }
+    Invoke-Checked 'make-setup' { & $dotnetExe run --no-cache build/tools/make-setup.cs -- $SetupProgram $PublishDir $Version $setupExe "--runtime=$Runtime" @fast }
 }
 finally {
     Pop-Location
@@ -184,7 +167,6 @@ if ($sign) {
 }
 
 if ($CheckOnly) {
-    # Install, update and uninstall in a sandbox: a registry file and folders of its own, no administrator rights.
     $sandbox = Join-Path $check 'sandbox'
     function Invoke-Setup([string]$exe, [string[]]$arguments) {
         $process = Start-Process -FilePath $exe -ArgumentList ($arguments + @('/VERYSILENT', '/SUPPRESSMSGBOXES', "/SANDBOX=`"$sandbox`"")) -Wait -PassThru
@@ -216,7 +198,6 @@ if ($Portable) {
     Write-Host "zip  $zip"
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::CreateFromDirectory($PublishDir, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
-    # Add only to the archive: the publish folder also supplies Setup's installed payload.
     $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Update)
     try {
         if (-not $archive.GetEntry('filee.portable')) { $null = $archive.CreateEntry('filee.portable') }
@@ -225,7 +206,6 @@ if ($Portable) {
     $files += $zip
 }
 
-# Checksums for people who verify their download.
 $sums = Join-Path $OutputDir $(if ($Runtime -eq 'win-x64') { "Filee-$Version-SHA256SUMS.txt" } else { "$prefix-SHA256SUMS.txt" })
 $files | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path $_ -Leaf)" } |
     Set-Content $sums -Encoding ascii
