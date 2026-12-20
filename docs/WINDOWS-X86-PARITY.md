@@ -8,7 +8,7 @@ binary, and conversion routes need integration tests on a Windows x86 process.
 
 | Area | Current status | Evidence / next check |
 |---|---|---|
-| Avalonia pages, windows, view models, styles, controls and assets | Inherited unchanged from upstream | CI compares the UI source directories with `main`; x86 publish must keep passing |
+| Avalonia pages, windows, view models, styles, controls and assets | Source parity with upstream verified; CI gate passed | CI compares the UI source directories with `main`; a full GUI launch still needs a real Windows x86 device |
 | App startup and native UI libraries | x86 publish and PE architecture check passed | Still needs a real launch on 32-bit Windows 10 |
 | Installer / uninstaller OS gate | Fixed to accept Windows x86, x64 and ARM64 from the minimum supported Windows build | Unit tests cover x86, x64, ARM64 and unsupported ARM; CI also runs isolated install/update/uninstall checks |
 | Classic Explorer context-menu integration | Existing registry-based integration remains in the shared Windows platform code | Needs a manual test on Windows 10 x86 |
