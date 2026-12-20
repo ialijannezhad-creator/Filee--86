@@ -80,10 +80,19 @@ if ($CheckOnly) {
 elseif (-not $PublishDir) {
     $PublishDir = Join-Path $root "publish\$Runtime"
     Remove-Item $PublishDir -Recurse -Force -ErrorAction SilentlyContinue
-    # Unhwp's package has no win-arm64 library: the pinned ARM64 build goes next to Filee.exe.
-    # The x86 build deliberately omits unverified native engines and the incompatible Explorer extension.
+    # Unhwp's NuGet package has no ARM64 or x86 native library: build the pinned Rust sources for those targets.
+    # The modern Explorer extension is Windows 11-only and is omitted from x86.
     $native = @()
-    if ($Runtime -eq 'win-arm64') {
+    if ($Runtime -eq 'win-x86') {
+        $natives = Join-Path $cache 'win-x86-native'
+        $rhwp = Join-Path $natives 'rhwp\rhwp.exe'
+        $unhwp = Join-Path $natives 'unhwp\unhwp.dll'
+        foreach ($file in $rhwp, $unhwp) {
+            if (-not (Test-Path $file)) { throw "The x86 native engine is missing: $file. Run build/build-native.py with --target i686-pc-windows-msvc first." }
+        }
+        $native = @("-p:UnhwpNativeLibrary=$unhwp")
+    }
+    elseif ($Runtime -eq 'win-arm64') {
         $natives = Join-Path $cache 'win-arm64-native'
         & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only unhwp -Destination $natives
         $native = @("-p:UnhwpNativeLibrary=$(Join-Path $natives 'unhwp\unhwp.dll')")
@@ -105,6 +114,10 @@ elseif (-not $PublishDir) {
     New-Item -ItemType Directory -Force -Path (Join-Path $PublishDir 'cli') | Out-Null
     Set-Content (Join-Path $PublishDir 'cli\filee.cmd') "@`"%~dp0..\filee-cli.exe`" %*" -Encoding ascii
     if ($Runtime -eq 'win-x86') {
+        # Ship the verified 32-bit HWP converter alongside the 32-bit Unhwp native library.
+        $rhwpDestination = Join-Path $PublishDir 'engines\rhwp'
+        New-Item -ItemType Directory -Force -Path $rhwpDestination | Out-Null
+        Copy-Item -Path (Join-Path $cache 'win-x86-native\rhwp\*') -Destination $rhwpDestination -Recurse -Force
         # The verified 32-bit 7-Zip build keeps archive extraction and archive-to-ISO support available.
         & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime $Runtime -Only 7zip -Destination (Join-Path $PublishDir 'engines')
     }
@@ -123,7 +136,7 @@ if (-not (Test-Path (Join-Path $PublishDir 'Filee.exe'))) { throw "Filee.exe is 
 if (-not $CheckOnly) {
     # Without them rhwp and unhwp fail on PCs without the Visual C++ Redistributable (#248). They go into the payload
     # and the portable zip; Setup checks again after unpacking (RuntimeCheck) on the user's PC.
-    $required = if ($Runtime -eq 'win-x64') { 'vcruntime140.dll', 'engines\rhwp\msvcp140.dll', 'engines\rhwp\vcruntime140.dll' } elseif ($Runtime -eq 'win-arm64') { @('unhwp.dll') } else { @() }
+    $required = if ($Runtime -eq 'win-x64') { 'vcruntime140.dll', 'engines\rhwp\msvcp140.dll', 'engines\rhwp\vcruntime140.dll' } elseif ($Runtime -eq 'win-arm64') { @('unhwp.dll') } elseif ($Runtime -eq 'win-x86') { @('unhwp.dll', 'engines\rhwp\rhwp.exe') } else { @() }
     foreach ($dll in $required) {
         if (-not (Test-Path (Join-Path $PublishDir $dll))) { throw "$dll is missing in $PublishDir (see fetch-engines.ps1)" }
     }
