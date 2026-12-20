@@ -70,6 +70,18 @@ public sealed class EngineInstallerTests : IDisposable
             package => package.Id == "ffmpeg" && package.Components.Contains("ffmpeg") && package.ConverterIds.Contains("ffmpeg"));
     }
 
+    [Fact]
+    public void Windows_x86_has_a_pinned_32_bit_Tesseract_OCR_engine()
+    {
+        var tesseract = EngineDownloads.ComponentsForRuntime("win-x86")["tesseract"];
+        Assert.Equal("5.3.0.20221214", tesseract.Version);
+        Assert.Contains("tesseract-ocr-w32-setup-v5.3.0.20221214.exe", tesseract.Url, StringComparison.Ordinal);
+        Assert.Equal("7683DF36C38B2173A36E581A47F2143D342385B7C791DB9B207C825152AD046E", tesseract.Sha256);
+        Assert.Equal("nsis", tesseract.Kind);
+        Assert.Contains(EngineDownloads.PackagesFor(System.Runtime.InteropServices.Architecture.X86),
+            package => package.Id == "tesseract" && package.Components.Contains("tesseract") && package.ConverterIds.Contains("tesseract"));
+    }
+
     /// <summary>Serves byte arrays by URL; a string value is a redirect target.</summary>
     private sealed class FakeServer(Dictionary<string, object> content) : HttpMessageHandler
     {
