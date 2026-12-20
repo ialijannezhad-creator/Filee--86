@@ -68,7 +68,7 @@ internal static class Program
         {
             if (!IsSupportedWindows())
             {
-                log.Error("Windows is too old or not 64-bit");
+                log.Error("Windows is too old or its architecture is not supported (x86, x64, ARM64).");
                 Tell(options, texts["installer.error.windows"], NativeMethods.MB_ICONERROR);
                 return ExitInitFailed;
             }
@@ -103,10 +103,13 @@ internal static class Program
         }
     }
 
-    /// <summary>Windows 10 1809 or later, 64-bit (x64, or ARM64 running x64 programs).</summary>
+    /// <summary>Windows 10 1809 or later on x86, x64, or ARM64.</summary>
     private static bool IsSupportedWindows() =>
-        Environment.OSVersion.Version.Build >= SetupNames.MinimumBuild
-        && RuntimeInformation.OSArchitecture is Architecture.X64 or Architecture.Arm64;
+        IsSupportedWindows(Environment.OSVersion.Version.Build, RuntimeInformation.OSArchitecture);
+
+    internal static bool IsSupportedWindows(int build, Architecture architecture) =>
+        build >= SetupNames.MinimumBuild
+        && architecture is Architecture.X86 or Architecture.X64 or Architecture.Arm64;
 
     private static int Install(string[] args, SetupOptions options, string exe, SetupPayload payload, SetupPaths paths, string? sandbox,
         SetupLog log, SetupTexts texts)
